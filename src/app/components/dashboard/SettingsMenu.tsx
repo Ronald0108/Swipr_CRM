@@ -2,13 +2,16 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, Crown, LogOut, Settings, Trash2, User, Webhook, CheckCircle } from 'lucide-react';
+import { AlertTriangle, Crown, LogOut, Moon, Settings, Trash2, User, Webhook, CheckCircle } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useApp } from '@/app/providers';
 
 type SettingsPanel = 'account' | 'upgrade' | null;
 
 export function SettingsMenu() {
   const { deleteAllLeads, handleLogout, leads, session } = useApp();
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<SettingsPanel>(null);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
@@ -30,12 +33,14 @@ export function SettingsMenu() {
   const userInitial = userEmail ? userEmail[0].toUpperCase() : 'U';
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="dashboard-settings relative" ref={menuRef}>
       {/* Avatar Button */}
       <button
         type="button"
+        aria-label="Settings"
+        aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="h-8 w-8 rounded-full border border-[#d7d4ca] bg-white text-[#6d28d9] flex items-center justify-center transition-all hover:ring-2 hover:ring-[#6d28d9]/20"
+        className="h-8 w-8 rounded-full border border-[#d7d4ca] dark:border-neutral-800 bg-white dark:bg-black text-[#6d28d9] dark:text-white flex items-center justify-center transition-all hover:ring-2 hover:ring-[#6d28d9]/20"
         style={{
           boxShadow: '0 2px 8px rgba(54,50,38,0.12)',
         }}
@@ -52,16 +57,16 @@ export function SettingsMenu() {
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             className="absolute right-0 top-11 z-50 w-60 overflow-hidden rounded-2xl p-1.5"
             style={{
-              background: '#ffffff',
-              border: '1px solid #e4e1d8',
+              background: 'var(--settings-menu-bg, #ffffff)',
+              border: '1px solid var(--settings-menu-border, #e4e1d8)',
               boxShadow: '0 20px 40px rgba(54,50,38,0.14)',
               backdropFilter: 'blur(40px)',
             }}
           >
             {/* User Info */}
             <div className="px-3 py-2.5 mb-1">
-              <p className="text-[#24271f] text-xs font-semibold truncate">{userEmail || 'Signed in'}</p>
-              <p className="text-[#7b7b68] text-[10px] mt-0.5">Swipr Account</p>
+              <p className="text-[#24271f] dark:text-white text-xs font-semibold truncate">{userEmail || 'Signed in'}</p>
+              <p className="text-[#7b7b68] dark:text-white text-[10px] mt-0.5">Swipr Account</p>
             </div>
 
             <div className="h-px mx-2 mb-1" style={{ background: 'var(--border-subtle)' }} />
@@ -69,7 +74,7 @@ export function SettingsMenu() {
             <button
               type="button"
               onClick={() => { setPanel('account'); setOpen(false); }}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] transition-colors hover:bg-[#f5f4ee]"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] dark:text-white transition-colors hover:bg-[#f5f4ee] dark:hover:bg-neutral-900"
             >
               <User className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
               Account Settings
@@ -77,7 +82,7 @@ export function SettingsMenu() {
 
             <a
               href="/dashboard/settings/team"
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] transition-colors hover:bg-[#f5f4ee]"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] dark:text-white transition-colors hover:bg-[#f5f4ee] dark:hover:bg-neutral-900"
             >
               <Webhook className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
               Team Settings
@@ -85,8 +90,22 @@ export function SettingsMenu() {
 
             <button
               type="button"
+              role="switch"
+              aria-checked={isDark}
+              onClick={() => setTheme(isDark ? 'light' : 'dark')}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] transition-colors hover:bg-[#f5f4ee] dark:text-white dark:hover:bg-neutral-800"
+            >
+              <Moon aria-hidden="true" className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
+              Dark mode
+              <span aria-hidden="true" className={`ml-auto flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${isDark ? 'bg-violet-600' : 'bg-neutral-400'}`}>
+                <span className={`size-3 rounded-full bg-white transition-transform ${isDark ? 'translate-x-3' : ''}`} />
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => { setPanel('upgrade'); setOpen(false); }}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] transition-colors hover:bg-[#f5f4ee]"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] dark:text-white transition-colors hover:bg-[#f5f4ee] dark:hover:bg-neutral-900"
             >
               <Crown className="h-3.5 w-3.5 text-amber-500" />
               Upgrade Plan

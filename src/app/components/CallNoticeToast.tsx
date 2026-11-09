@@ -16,7 +16,7 @@ export function CallNoticeToast({ notice }: { notice: CallNotice | null }) {
           className={`fixed right-5 top-5 z-[70] rounded-2xl border px-4 py-3 text-sm font-semibold shadow-2xl ${notice.kind === 'success'
             ? 'border-blue-300 bg-blue-50 text-blue-900'
             : 'border-rose-300 bg-rose-50 text-rose-900'
-            }`}
+            } dark:bg-neutral-900 dark:text-white`}
           >
           <span>{notice.message}</span>
           <motion.span

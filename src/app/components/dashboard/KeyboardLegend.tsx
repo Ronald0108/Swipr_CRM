@@ -49,10 +49,10 @@ export function KeyboardLegend({
           : 'bottom-4 left-1/2 -translate-x-1/2 gap-1 px-4 py-2.5',
       ].join(' ')}
       style={{
-        background: isNew ? 'rgba(255, 255, 255, 0.94)' : 'var(--panel-bg)',
-        border: isNew ? '1px solid #dfd1f4' : '1px solid var(--border-strong)',
+        background: isNew ? 'var(--legend-bg, rgba(255, 255, 255, 0.94))' : 'var(--panel-bg)',
+        border: isNew ? '1px solid var(--legend-border, #dfd1f4)' : '1px solid var(--border-strong)',
         boxShadow: isNew ? '0 18px 45px rgba(74, 38, 112, 0.14)' : 'var(--shadow-modal)',
-        color: isNew ? '#5f4a72' : undefined,
+        color: isNew ? 'var(--legend-fg, #5f4a72)' : undefined,
         fontFamily: isNew ? '"Avenir Next", "Century Gothic", sans-serif' : undefined,
       }}
     >
@@ -80,9 +80,9 @@ export function KeyboardLegend({
               style={{
                 width: 20,
                 height: 20,
-                background: isPressed ? color : (isNew ? '#f0e7ff' : 'var(--input-bg)'),
-                color: isPressed ? '#fff' : (isNew ? '#6b21a8' : 'var(--text-secondary)'),
-                border: isPressed ? 'none' : (isNew ? '1px solid #dfd1f4' : '1px solid var(--border-subtle)'),
+                background: isPressed ? color : (isNew ? 'var(--legend-key-bg, #f0e7ff)' : 'var(--input-bg)'),
+                color: isPressed ? '#fff' : (isNew ? 'var(--legend-fg, #6b21a8)' : 'var(--text-secondary)'),
+                border: isPressed ? 'none' : (isNew ? '1px solid var(--legend-border, #dfd1f4)' : '1px solid var(--border-subtle)'),
                 boxShadow: isPressed
                   ? `0 0 12px ${color}40, 0 2px 4px rgba(0,0,0,0.3)`
                   : '0 1px 2px rgba(0,0,0,0.08), inset 0 1px 0 var(--border-subtle)',
@@ -93,7 +93,7 @@ export function KeyboardLegend({
             </span>
             {/* Label (hidden on small screens) */}
             <span className={isVertical ? 'hidden lg:inline text-[9px] font-medium' : 'hidden sm:inline text-[9px] font-medium'}
-              style={{ color: isPressed ? color : (isNew ? '#7c6c91' : 'var(--text-tertiary)') }}>
+              style={{ color: isPressed ? color : (isNew ? 'var(--legend-fg, #7c6c91)' : 'var(--text-tertiary)') }}>
               {label}
             </span>
           </motion.div>
@@ -119,16 +119,16 @@ export function KeyboardLegend({
               style={{
                 width: 20,
                 height: 20,
-                background: isPressed ? color : (isNew ? '#f0e7ff' : 'var(--input-bg)'),
-                color: isPressed ? '#fff' : (isNew ? '#6b21a8' : 'var(--text-secondary)'),
-                border: isPressed ? 'none' : (isNew ? '1px solid #dfd1f4' : '1px solid var(--border-subtle)'),
+                background: isPressed ? color : (isNew ? 'var(--legend-key-bg, #f0e7ff)' : 'var(--input-bg)'),
+                color: isPressed ? '#fff' : (isNew ? 'var(--legend-fg, #6b21a8)' : 'var(--text-secondary)'),
+                border: isPressed ? 'none' : (isNew ? '1px solid var(--legend-border, #dfd1f4)' : '1px solid var(--border-subtle)'),
               }}
             >
               {key}
             </span>
             <span
               className={isVertical ? 'hidden lg:inline text-[9px] font-medium' : 'hidden sm:inline text-[9px] font-medium'}
-              style={{ color: isPressed ? color : (isNew ? '#7c6c91' : 'var(--text-tertiary)') }}
+              style={{ color: isPressed ? color : (isNew ? 'var(--legend-fg, #7c6c91)' : 'var(--text-tertiary)') }}
             >
               {label}
             </span>
@@ -139,15 +139,15 @@ export function KeyboardLegend({
       {/* Arrow keys hint stays at the bottom of the vertical legend. */}
       <div
         className={isVertical ? 'h-px w-5 my-1' : 'w-px h-5 mx-1'}
-        style={{ background: isNew ? '#e7dcf3' : 'var(--border-subtle)' }}
+        style={{ background: isNew ? 'var(--legend-border, #e7dcf3)' : 'var(--border-subtle)' }}
       />
       <div className={isVertical ? 'flex flex-col items-center gap-1 px-1' : 'flex items-center gap-1 px-1'}>
         <span className="inline-flex items-center justify-center rounded-md text-[9px] font-medium"
           style={{
             width: 18, height: 18,
-            background: isNew ? '#f0e7ff' : 'var(--input-bg)',
-            color: isNew ? '#6b21a8' : 'var(--text-secondary)',
-            border: isNew ? '1px solid #dfd1f4' : '1px solid var(--border-subtle)',
+            background: isNew ? 'var(--legend-key-bg, #f0e7ff)' : 'var(--input-bg)',
+            color: isNew ? 'var(--legend-fg, #6b21a8)' : 'var(--text-secondary)',
+            border: isNew ? '1px solid var(--legend-border, #dfd1f4)' : '1px solid var(--border-subtle)',
           }}>
           ↑↓
         </span>

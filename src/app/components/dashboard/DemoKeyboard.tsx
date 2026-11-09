@@ -97,10 +97,10 @@ export function DemoKeyboard() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: reducedMotion ? 0 : '120%', opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="w-full max-w-[680px] rounded-3xl border border-purple-200/70 bg-purple-100/75 p-3 shadow-2xl backdrop-blur-md sm:p-4"
+            className="w-full max-w-[680px] rounded-3xl border border-purple-200/70 bg-purple-100/75 p-3 shadow-2xl backdrop-blur-md dark:border-neutral-700 dark:bg-black/80 sm:p-4"
             style={{ fontFamily: '"Avenir Next", "Century Gothic", sans-serif' }}
           >
-            <div className="mb-3 flex items-center justify-between text-xs font-bold text-purple-900">
+            <div className="mb-3 flex items-center justify-between text-xs font-bold text-purple-900 dark:text-white">
               <span>Demo mode</span>
               <span>{Array.from(new Set(pressed)).map(key => LABELS[key] || key).join(' + ')}</span>
             </div>
@@ -112,7 +112,7 @@ export function DemoKeyboard() {
                       className={`flex h-8 min-w-0 items-center justify-center rounded-md border text-[9px] font-semibold transition-colors sm:h-10 sm:text-xs ${
                         pressed.includes(key)
                           ? 'border-purple-500 bg-purple-600 text-white shadow-[0_0_18px_rgba(147,51,234,0.5)]'
-                          : 'border-white/80 bg-white/55 text-purple-900'
+                          : 'border-white/80 bg-white/55 text-purple-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white'
                       }`}
                       style={{ flex: key === ' ' ? 5 : key.length > 1 && !key.startsWith('Arrow') ? 1.5 : 1 }}
                     >{LABELS[key] || key}</div>

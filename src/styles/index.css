@@ -82,12 +82,25 @@
     #f7f5ef;
 }
 
+.dark .new-dashboard {
+  background: #000000;
+  color: #ffffff;
+  --legend-bg: #101010;
+  --legend-key-bg: #242424;
+  --legend-fg: #ffffff;
+  --legend-border: #414141;
+}
+
 .new-dashboard-hero {
   background:
     linear-gradient(180deg, rgba(30, 15, 55, 0.05) 0%, rgba(25, 10, 48, 0.72) 100%),
     radial-gradient(circle at 78% 26%, rgba(216, 180, 254, 0.4), transparent 24%),
     radial-gradient(circle at 21% 22%, rgba(167, 139, 250, 0.34), transparent 30%),
     linear-gradient(125deg, #a78bfa 0%, #6d3db4 42%, #32145f 100%);
+}
+
+.dark .new-dashboard-hero {
+  background: linear-gradient(145deg, #414141, #262626 72%);
 }
 
 .new-dashboard-contours {
@@ -127,12 +140,34 @@
   font-family: "Avenir Next", "Century Gothic", sans-serif;
 }
 
+.dark :is(.new-dashboard-overlays, .dashboard-settings) {
+  --surface-base: #0a0a0a;
+  --surface-overlay: #101010;
+  --surface-raised: #171717;
+  --panel-bg: #101010;
+  --input-bg: #1c1c1c;
+  --glass-border: #363636;
+  --border-default: #414141;
+  --border-subtle: #303030;
+  --border-strong: #525252;
+  --text-primary: #ffffff;
+  --text-secondary: #e5e5e5;
+  --text-tertiary: #c4c4c4;
+  --accent-indigo: #c4b5fd;
+  --settings-menu-bg: #101010;
+  --settings-menu-border: #363636;
+}
+
 .new-dashboard-overlays [style*="var(--shadow-modal)"] {
   box-shadow: 0 24px 70px rgba(74, 38, 112, 0.2), 0 4px 18px rgba(74, 38, 112, 0.08) !important;
 }
 
 .new-dashboard-overlays [style*="rgba(0,0,0,0.6)"] {
   background: rgba(45, 24, 69, 0.34) !important;
+}
+
+.dark .new-dashboard-overlays [style*="rgba(0,0,0,0.6)"] {
+  background: rgba(0, 0, 0, 0.65) !important;
 }
 
 .new-dashboard-overlays [style*="#F59E0B"],

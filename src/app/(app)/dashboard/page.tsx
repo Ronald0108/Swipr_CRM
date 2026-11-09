@@ -264,152 +264,83 @@ export default function HomePage() {
 
   // ── Login ──
   if (!session && !demoMode) {
+    const credentialInputClass = "w-full rounded-xl border border-[#393939] bg-[#282828] px-[1.0625rem] py-[0.85rem] text-[0.85rem]/[1.275rem] text-[#f5f5f5] outline-none transition-colors placeholder:text-[#a3a3a3] hover:border-[#595959] focus:border-[#e5e5e5] focus:ring-1 focus:ring-[#e5e5e5] sm:px-[1.275rem] sm:text-[0.95625rem]/[1.4875rem]";
+
     return (
-      <div className="login-gradient-bg h-screen w-screen flex items-center justify-center px-4">
+      <main className="relative flex min-h-dvh items-center justify-center bg-[#202020] px-6 pb-12 pt-24 text-[#f5f5f5] [color-scheme:dark] sm:px-10">
         <Link
           href="/"
-          className="absolute left-5 top-5 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-white/75 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+          className="absolute left-6 top-6 rounded-md text-sm font-medium text-[#bdbdbd] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:left-10 sm:top-8"
         >
-          Return to website
+          ← Return to website
         </Link>
-        <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md rounded-3xl p-8"
-          style={{
-            background: "var(--panel-bg)",
-            border: "1px solid var(--glass-border)",
-            boxShadow: "var(--shadow-modal)",
-            backdropFilter: "blur(40px) saturate(180%)",
-          }}
-        >
-          <div className="flex items-center gap-3 mb-8">
-            <div
-              className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center"
-              style={{
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.06)",
-              }}
-            >
-              <img
-                src="/images/logo_transparent.png"
-                alt="Swipr Logo"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div>
-              <h1 className="text-[var(--text-primary)] text-xl font-bold tracking-tight">
-                Swipr
-              </h1>
-              <p className="text-[var(--text-tertiary)] text-xs">
-                Sign in to your account
-              </p>
-            </div>
+        <div className="w-[85%] max-w-[408px]">
+          <div className="mb-[1.9125rem] sm:mb-[2.55rem]">
+            <img
+              src="/images/logo_transparent.png"
+              alt=""
+              className="mb-[1.9125rem] size-[2.55rem] object-contain sm:mb-[2.55rem] sm:size-[2.975rem]"
+            />
+            <h1 id="sign-in-heading" className="text-[clamp(2.23125rem,5.95vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.055em]">
+              Continue to <span className="block">Swipr.</span>
+            </h1>
           </div>
           <form
-            className="space-y-4"
+            aria-labelledby="sign-in-heading"
+            className="space-y-[0.6375rem]"
             onSubmit={(event) => {
               event.preventDefault();
+              if (authSubmitting) return;
               void handleLogin();
             }}
           >
             <div>
-              <label className="block text-[11px] text-white/40 font-medium mb-1.5 uppercase tracking-wider">
-                Email
-              </label>
+              <label htmlFor="sign-in-email" className="sr-only">Your email</label>
               <input
+                id="sign-in-email"
+                name="email"
                 type="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="w-full rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
-                style={{
-                  background: "var(--input-bg)",
-                  border: "1px solid var(--border-default)",
-                }}
+                placeholder="Your email"
+                className={credentialInputClass}
               />
             </div>
             <div>
-              <label className="block text-[11px] text-white/40 font-medium mb-1.5 uppercase tracking-wider">
-                Password
-              </label>
+              <label htmlFor="sign-in-password" className="sr-only">Your password</label>
               <input
+                id="sign-in-password"
+                name="password"
                 type="password"
+                autoComplete="current-password"
+                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
-                style={{
-                  background: "var(--input-bg)",
-                  border: "1px solid var(--border-default)",
-                }}
+                placeholder="Your password"
+                className={credentialInputClass}
               />
             </div>
             {authError ? (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-xl px-3 py-2.5 text-xs text-rose-300/90 flex items-start gap-2"
-                style={{
-                  background: "rgba(244,63,94,0.08)",
-                  border: "1px solid rgba(244,63,94,0.2)",
-                }}
-              >
-                <XCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-rose-400" />
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-[#595959] bg-[#2c2c2c] px-4 py-3 text-sm text-[#ededed]">
+                <XCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
                 {authError}
-              </motion.div>
+              </div>
             ) : null}
-            <div className="pt-2">
-              <motion.button
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                type="submit"
-                disabled={authSubmitting}
-                className="btn-premium w-full rounded-xl px-4 py-3 text-sm text-white font-semibold disabled:opacity-50 flex items-center justify-center gap-2"
-                style={{
-                  background: "linear-gradient(135deg, #6366F1, #8B5CF6)",
-                  boxShadow: "0 4px 16px rgba(99,102,241,0.3)",
-                }}
-              >
-                {authSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Signing in…
-                  </>
-                ) : (
-                  "Sign In"
-                )}
-              </motion.button>
-            </div>
+            <button
+              type="submit"
+              disabled={authSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#f5f5f5] px-[1.0625rem] py-[0.85rem] text-[0.85rem]/[1.275rem] font-semibold text-[#202020] transition-colors hover:bg-[#dedede] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60 sm:text-[0.95625rem]/[1.4875rem]"
+            >
+              {authSubmitting && <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
+              {authSubmitting ? "Signing in…" : "Sign in"}
+            </button>
           </form>
-        </motion.div>
-      </div>
-    );
-  }
-
-  // ── Leads loading ──
-  if ((leadsLoading || organizationLoading) && leads.length === 0) {
-    return (
-      <div
-        className="h-screen w-screen flex items-center justify-center transition-colors duration-300"
-        style={{ background: "var(--surface-base)" }}
-      >
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-center"
-        >
-          <div
-            className="w-12 h-12 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-            style={{ background: "var(--accent-indigo-soft)" }}
-          >
-            <Loader2 className="w-5 h-5 text-indigo-500 animate-spin" />
-          </div>
-          <p className="text-[var(--text-primary)] text-sm font-semibold">
-            Loading your leads…
-          </p>
-        </motion.div>
-      </div>
+        </div>
+      </main>
     );
   }
 
@@ -417,14 +348,12 @@ export default function HomePage() {
   if (!organizationLoading && leads.length === 0) {
     return (
       <div
-        className="h-screen w-screen overflow-hidden flex flex-col transition-colors duration-300"
-        style={{ background: "var(--surface-base)" }}
+        className="h-screen w-screen overflow-hidden flex flex-col bg-[var(--surface-base)] transition-colors duration-300 dark:bg-black"
       >
         <header
-          className="flex-shrink-0 flex items-center justify-between px-5 py-2.5"
+          className="flex-shrink-0 flex items-center justify-between bg-[var(--glass-bg)] px-5 py-2.5 dark:bg-black"
           style={{
             borderBottom: "1px solid var(--border-subtle)",
-            background: "var(--glass-bg)",
             backdropFilter: "blur(40px)",
           }}
         >

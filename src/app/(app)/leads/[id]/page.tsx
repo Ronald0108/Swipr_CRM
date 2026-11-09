@@ -42,10 +42,10 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
 
   if (!detailLead) {
     return (
-      <div className="new-dashboard h-screen w-screen flex items-center justify-center" style={{ background: 'var(--dash-bg)' }}>
+      <div className="new-dashboard h-screen w-screen flex items-center justify-center">
         <div className="text-center">
-          <p className="text-[#342044] text-lg font-semibold">Lead not found</p>
-          <p className="text-[#9583a5] text-sm mt-2">This lead may have been deleted or is unavailable.</p>
+          <p className="text-[#342044] dark:text-white text-lg font-semibold">Lead not found</p>
+          <p className="text-[#9583a5] dark:text-white text-sm mt-2">This lead may have been deleted or is unavailable.</p>
           <button
             onClick={() => router.push('/dashboard')}
             className="mt-5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
@@ -60,29 +60,29 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
   const detailMeta = actionMeta;
 
   return (
-    <div className="new-dashboard h-screen w-screen overflow-hidden flex flex-col text-[#342044]">
+    <div className="new-dashboard h-screen w-screen overflow-hidden flex flex-col text-[#342044] dark:text-white">
       <header className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
         <button
           onClick={() => router.push('/dashboard')}
-          className="rounded-xl border border-[#dfd1f4] bg-white/60 px-4 py-2 text-sm font-semibold text-[#6f5b7e] hover:bg-[#f1eafa]"
+          className="rounded-xl border border-[#dfd1f4] dark:border-neutral-800 bg-white/60 dark:bg-black px-4 py-2 text-sm font-semibold text-[#6f5b7e] dark:text-white hover:bg-[#f1eafa] dark:hover:bg-neutral-900"
         >
           Return to Dashboard
         </button>
         <div className="text-right">
-          <p className="text-[#342044] text-sm font-semibold">{detailLead.name}</p>
-          <p className="text-[#9583a5] text-xs">{detailLead.company}</p>
+          <p className="text-[#342044] dark:text-white text-sm font-semibold">{detailLead.name}</p>
+          <p className="text-[#9583a5] dark:text-white text-xs">{detailLead.company}</p>
         </div>
       </header>
 
       <main className="flex flex-1 min-h-0">
         <section className="flex-1 min-w-0 px-6 py-5">
-          <div className="rounded-2xl border p-5 mb-4 bg-white/85" style={{ borderColor: 'rgba(124,58,237,0.16)', boxShadow: '0 18px 45px rgba(74,38,112,0.08)' }}>
-            <h2 className="text-[#342044] text-xl font-bold">{detailLead.name}</h2>
-            <p className="text-[#6f5b7e] text-sm mt-1">{detailLead.title} · {detailLead.company}</p>
+          <div className="rounded-2xl border p-5 mb-4 bg-white/85 dark:bg-black" style={{ borderColor: 'rgba(124,58,237,0.16)', boxShadow: '0 18px 45px rgba(74,38,112,0.08)' }}>
+            <h2 className="text-[#342044] dark:text-white text-xl font-bold">{detailLead.name}</h2>
+            <p className="text-[#6f5b7e] dark:text-white text-sm mt-1">{detailLead.title} · {detailLead.company}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button onClick={() => promptLeadCall(detailLead)} className="rounded-lg bg-[#eee5ff] px-3 py-1.5 text-xs font-semibold text-[#6b21a8]">Call</button>
-              <button onClick={() => promptLeadEmail(detailLead)} className="rounded-lg bg-[#eee5ff] px-3 py-1.5 text-xs font-semibold text-[#6b21a8]">Email</button>
-              <button onClick={() => setShowNotesModal(true)} className="rounded-lg bg-[#eee5ff] px-3 py-1.5 text-xs font-semibold text-[#6b21a8]">Notes</button>
+              <button onClick={() => promptLeadCall(detailLead)} className="rounded-lg bg-[#eee5ff] dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-[#6b21a8] dark:text-white">Call</button>
+              <button onClick={() => promptLeadEmail(detailLead)} className="rounded-lg bg-[#eee5ff] dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-[#6b21a8] dark:text-white">Email</button>
+              <button onClick={() => setShowNotesModal(true)} className="rounded-lg bg-[#eee5ff] dark:bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-[#6b21a8] dark:text-white">Notes</button>
             </div>
           </div>
 
@@ -97,7 +97,7 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
                 key={filter.key}
                 onClick={() => setDetailActivityFilter(filter.key)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  detailActivityFilter === filter.key ? 'bg-[#7c3aed] text-white' : 'bg-[#eee5ff] text-[#6f5b7e] hover:bg-[#e4d7fa]'
+                  detailActivityFilter === filter.key ? 'bg-[#7c3aed] text-white' : 'bg-[#eee5ff] text-[#6f5b7e] hover:bg-[#e4d7fa] dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800'
                 }`}
               >
                 {filter.label}
@@ -107,10 +107,10 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
 
           <div className="h-[calc(100%-160px)] overflow-y-auto space-y-2 pr-1">
             {leadActivityItems.length === 0 ? (
-              <div className="h-full rounded-2xl border flex items-center justify-center text-center px-6 bg-white/70" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
+              <div className="h-full rounded-2xl border flex items-center justify-center text-center px-6 bg-white/70 dark:bg-black" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
                 <div>
-                  <BarChart3 className="w-8 h-8 text-[#c4a9e8] mx-auto mb-3" />
-                  <p className="text-[#9583a5] text-sm">No activity yet for this lead.</p>
+                  <BarChart3 className="w-8 h-8 text-[#c4a9e8] dark:text-white mx-auto mb-3" />
+                  <p className="text-[#9583a5] dark:text-white text-sm">No activity yet for this lead.</p>
                 </div>
               </div>
             ) : (
@@ -121,10 +121,10 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
                   <div key={item.id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${meta.bgColor}`}>
                     <Icon className={`h-4 w-4 ${meta.color}`} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[#342044]">{meta.label}</p>
-                      <p className="text-xs text-[#6f5b7e]">{item.timestamp.toLocaleString()}</p>
+                      <p className="text-sm font-semibold text-[#342044] dark:text-white">{meta.label}</p>
+                      <p className="text-xs text-[#6f5b7e] dark:text-white">{item.timestamp.toLocaleString()}</p>
                     </div>
-                    <span className="text-[10px] text-[#9583a5]">{timeAgo(item.timestamp)}</span>
+                    <span className="text-[10px] text-[#9583a5] dark:text-white">{timeAgo(item.timestamp)}</span>
                   </div>
                 );
               })
@@ -132,13 +132,13 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         </section>
 
-        <aside className="w-80 border-l p-5 bg-white/30" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
-          <div className="rounded-2xl border p-4 bg-white/75" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
-            <p className="text-xs uppercase tracking-wider text-[#9583a5] mb-2">Lead Summary</p>
-            <p className="text-[#342044] font-semibold">{detailLead.name}</p>
-            <p className="text-[#6f5b7e] text-sm mt-1">{detailLead.title}</p>
-            <p className="text-[#9583a5] text-sm">{detailLead.company}</p>
-            <div className="mt-3 space-y-1 text-xs text-[#6f5b7e]">
+        <aside className="w-80 border-l p-5 bg-white/30 dark:bg-black" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
+          <div className="rounded-2xl border p-4 bg-white/75 dark:bg-black" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
+            <p className="text-xs uppercase tracking-wider text-[#9583a5] dark:text-white mb-2">Lead Summary</p>
+            <p className="text-[#342044] dark:text-white font-semibold">{detailLead.name}</p>
+            <p className="text-[#6f5b7e] dark:text-white text-sm mt-1">{detailLead.title}</p>
+            <p className="text-[#9583a5] dark:text-white text-sm">{detailLead.company}</p>
+            <div className="mt-3 space-y-1 text-xs text-[#6f5b7e] dark:text-white">
               <p data-phone-number={detailLead.phone}>Phone: <span itemProp="telephone">{detailLead.phone || 'N/A'}</span></p>
               <p>Email: {detailLead.email || 'N/A'}</p>
               <p>Score: {detailLead.score ?? 0}</p>
