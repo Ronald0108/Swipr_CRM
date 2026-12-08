@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { Lead } from '../data/leads';
 import { useAuth } from './AuthContext';
 import { useOrganization } from './OrganizationContext';
@@ -8,6 +8,7 @@ import { useLeads } from './LeadsContext';
 import { ActivityType, ActivityFilter, LeadActivity } from '../types/activity';
 import {
   fetchLeadActivities,
+  fetchGmailLeadMessages,
   fetchRecentActivities,
   insertLeadActivity,
   deleteLeadActivity,
@@ -21,6 +22,7 @@ export interface ActivityItem {
   leadName: string;
   company: string;
   timestamp: Date;
+  metadata?: Record<string, unknown>;
 }
 
 interface ActivityContextType {
@@ -54,6 +56,7 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
 
   const [activityLog, setActivityLog] = useState<ActivityItem[]>([]);
   const [leadActivityItems, setLeadActivityItems] = useState<ActivityItem[]>([]);
+  const leadActivityRequest = useRef(0);
   const [detailActivityFilter, setDetailActivityFilter] = useState<ActivityFilter>('all');
   const [statsCount, setStatsCount] = useState({ connected: 0, lost: 0, voicemail: 0, next: 0 });
 
@@ -68,6 +71,7 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
         leadName: lead.name,
         company: lead.company,
         timestamp: new Date(activity.createdAt),
+        metadata: activity.metadata,
       };
     });
   }, []);
@@ -77,12 +81,42 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
   }, [activityLog]);
 
   const refreshLeadActivities = useCallback(async (leadId: string, filter: ActivityFilter) => {
+    const request = ++leadActivityRequest.current;
     if (!session || !activeOrganization) { setLeadActivityItems(getLocalLeadActivityItems(leadId)); return; }
     try {
-      const activities = await fetchLeadActivities(activeOrganization.id, leadId, filter, 200);
-      if (activities.length === 0) { setLeadActivityItems(getLocalLeadActivityItems(leadId)); return; }
-      setLeadActivityItems(mapActivitiesToItems(activities, leads));
-    } catch (error) { console.error('Error fetching lead activities:', error); setLeadActivityItems(getLocalLeadActivityItems(leadId)); }
+      const [activities, gmailMessages] = await Promise.all([
+        fetchLeadActivities(activeOrganization.id, leadId, filter, 200),
+        filter === 'statuses' || filter === 'calls'
+          ? Promise.resolve([])
+          : fetchGmailLeadMessages(activeOrganization.id, leadId, 200),
+      ]);
+      const activityItems = mapActivitiesToItems(activities, leads);
+      const gmailItems: ActivityItem[] = gmailMessages.map((message) => ({
+        id: `gmail-${message.id}`,
+        leadId: message.lead_id,
+        action: 'email',
+        leadName: leads.find((lead) => lead.id === message.lead_id)?.name ?? '',
+        company: leads.find((lead) => lead.id === message.lead_id)?.company ?? '',
+        timestamp: new Date(message.sent_at),
+        metadata: {
+          source: 'gmail',
+          direction: message.direction,
+          from: message.from_address,
+          to: message.to_addresses,
+          subject: message.subject,
+          threadId: message.thread_id,
+        },
+      }));
+      const mergedItems = [...activityItems, ...gmailItems]
+        .sort((left, right) => right.timestamp.getTime() - left.timestamp.getTime());
+      if (request !== leadActivityRequest.current) return;
+      if (mergedItems.length === 0) { setLeadActivityItems(getLocalLeadActivityItems(leadId)); return; }
+      setLeadActivityItems(mergedItems);
+    } catch (error) {
+      if (request !== leadActivityRequest.current) return;
+      console.error('Error fetching lead activities:', error);
+      setLeadActivityItems(getLocalLeadActivityItems(leadId));
+    }
   }, [getLocalLeadActivityItems, leads, mapActivitiesToItems, session, activeOrganization]);
 
   const addActivity = useCallback(async (action: ActivityType, lead: Lead, metadata: Record<string, unknown> = {}) => {

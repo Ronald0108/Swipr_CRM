@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useOrganization, Organization } from '@/app/contexts/OrganizationContext';
 import { supabase } from '@/lib/supabase';
 import { Loader2, ShieldAlert, Building2, Users, Shield, User, Power, PowerOff, UserPlus } from 'lucide-react';
+import { LoadingDots } from '@/app/components/LoadingDots';
 
 interface OrgWithCounts extends Organization {
   memberCount: number;
@@ -198,7 +199,7 @@ export default function AdminDashboardPage() {
   if (orgLoading || loading) {
     return (
       <div className="p-8 flex items-center justify-center h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
+        <LoadingDots dotClassName="bg-gray-500" />
       </div>
     );
   }
@@ -485,4 +486,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-

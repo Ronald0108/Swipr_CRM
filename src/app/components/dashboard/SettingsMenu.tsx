@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Crown, LogOut, Moon, Settings, Trash2, User, Webhook, CheckCircle } from 'lucide-react';
 import { useTheme } from 'next-themes';
@@ -14,10 +15,15 @@ export function SettingsMenu() {
   const isDark = resolvedTheme === 'dark';
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<SettingsPanel>(null);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [deletingAllLeads, setDeletingAllLeads] = useState(false);
   const [deleteAllError, setDeleteAllError] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setPortalContainer(document.body);
+  }, []);
 
   // Close menu on click outside
   useEffect(() => {
@@ -126,10 +132,10 @@ export function SettingsMenu() {
       </AnimatePresence>
 
       {/* Settings Panel Modal */}
-      <AnimatePresence>
+      {portalContainer && createPortal(<AnimatePresence>
         {panel && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center px-4"
+            className="dashboard-settings fixed inset-0 z-50 flex items-center justify-center p-4"
             style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -142,7 +148,7 @@ export function SettingsMenu() {
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               onClick={(event) => event.stopPropagation()}
-              className="w-full max-w-md rounded-3xl p-6"
+              className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl p-6"
               style={{
                 background: 'var(--panel-bg)',
                 border: '1px solid var(--glass-border)',
@@ -230,12 +236,12 @@ export function SettingsMenu() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, portalContainer)}
 
-      <AnimatePresence>
+      {portalContainer && createPortal(<AnimatePresence>
         {showDeleteAllConfirm && (
           <motion.div
-            className="fixed inset-0 z-[60] flex items-center justify-center px-4"
+            className="dashboard-settings fixed inset-0 z-[60] flex items-center justify-center p-4"
             style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(5px)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -243,7 +249,7 @@ export function SettingsMenu() {
             onClick={() => { if (!deletingAllLeads) setShowDeleteAllConfirm(false); }}
           >
             <motion.div
-              className="w-full max-w-sm rounded-3xl p-6"
+              className="max-h-full w-full max-w-sm overflow-y-auto rounded-3xl p-6"
               style={{ background: 'var(--panel-bg)', border: '1px solid rgba(244,63,94,0.25)', boxShadow: 'var(--shadow-modal)' }}
               initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -290,7 +296,7 @@ export function SettingsMenu() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, portalContainer)}
     </div>
   );
 }

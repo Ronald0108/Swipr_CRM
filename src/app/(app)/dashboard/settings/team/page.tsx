@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useOrganization, OrganizationMember } from '@/app/contexts/OrganizationContext';
 import { supabase } from '@/lib/supabase';
 import { Loader2, Users, Settings, UserPlus, ShieldAlert, Building2, Trash2, Power, PowerOff } from 'lucide-react';
+import { LoadingDots } from '@/app/components/LoadingDots';
 
 export default function TeamSettingsPage() {
   const { activeOrganization, organizations, setActiveOrganizationId, activeRole } = useOrganization();
@@ -139,7 +140,7 @@ export default function TeamSettingsPage() {
   if (!activeOrganization) {
     return (
       <div className="p-8 max-w-4xl mx-auto flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
+        <LoadingDots dotClassName="bg-gray-500" />
       </div>
     );
   }

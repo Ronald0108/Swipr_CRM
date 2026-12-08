@@ -36,6 +36,7 @@ Deno.serve(async (req) => {
     const propertyNames = await fetchHubSpotContactPropertyNames(accessToken);
     const contacts = await fetchAllHubSpotContacts(accessToken, propertyNames);
 
+    const importedLeadIds = new Set<string>();
     for (const contact of contacts) {
       try {
         const remoteUpdatedAt = contact.updatedAt ?? contact.properties?.lastmodifieddate ?? null;
@@ -54,6 +55,7 @@ Deno.serve(async (req) => {
           const remoteTime = remoteUpdatedAt ? new Date(remoteUpdatedAt).getTime() : 0;
 
           if (localUpdatedAt > remoteTime) {
+            importedLeadIds.add(existingLink.lead_id);
             result.skipped += 1;
             continue;
           }
@@ -70,6 +72,7 @@ Deno.serve(async (req) => {
             .update({ remote_updated_at: remoteUpdatedAt, last_synced_at: new Date().toISOString(), updated_at: new Date().toISOString() })
             .eq('id', existingLink.id);
 
+          importedLeadIds.add(existingLink.lead_id);
           result.updated += 1;
           continue;
         }
@@ -81,15 +84,18 @@ Deno.serve(async (req) => {
 
         const leadId = matchingLead?.id;
         if (leadId) {
-          await supabase
+          const { error } = await supabase
             .from('leads')
             .update(payload)
             .eq('id', leadId)
             .eq('organization_id', organizationId);
+          if (error) throw error;
+          importedLeadIds.add(leadId);
           result.updated += 1;
         } else {
           const { data: createdLead, error } = await supabase.from('leads').insert(payload).select('*').single();
           if (error) throw error;
+          importedLeadIds.add(createdLead.id);
           result.created += 1;
           await supabase.from('crm_contact_links').insert({
             organization_id: organizationId,
@@ -121,7 +127,7 @@ Deno.serve(async (req) => {
 
     await updateConnectionSyncTime(connection.id);
     await finishSyncRun(runId, result);
-    return jsonResponse({ result });
+    return jsonResponse({ result, importedLeadIds: [...importedLeadIds] });
   } catch (error) {
     result.failed += 1;
     result.errors.push(error instanceof Error ? error.message : 'HubSpot import failed.');

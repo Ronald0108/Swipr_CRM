@@ -26,12 +26,15 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
     leadActivityItems, refreshLeadActivities,
     callNotice,
     promptLeadCall, promptLeadEmail,
-    handleSaveNotes, handleEmailSent,
+    handleSaveNotes,
     showCallOutcomeModal, callOutcomeLead, handleCallOutcome, closeCallOutcomeModal,
   } = app;
 
   const detailLeadId = decodeURIComponent(id);
   const detailLead = leads.find((lead) => lead.id === detailLeadId) ?? null;
+  const visibleActivities = leadActivityItems.filter((item) =>
+    item.leadId === detailLeadId && (detailActivityFilter !== 'emails' || item.action === 'email'),
+  );
 
   // Fetch activities from the database when lead or filter changes
   useEffect(() => {
@@ -106,22 +109,31 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
           </div>
 
           <div className="h-[calc(100%-160px)] overflow-y-auto space-y-2 pr-1">
-            {leadActivityItems.length === 0 ? (
+            {visibleActivities.length === 0 ? (
               <div className="h-full rounded-2xl border flex items-center justify-center text-center px-6 bg-white/70 dark:bg-black" style={{ borderColor: 'rgba(124,58,237,0.16)' }}>
                 <div>
                   <BarChart3 className="w-8 h-8 text-[#c4a9e8] dark:text-white mx-auto mb-3" />
-                  <p className="text-[#9583a5] dark:text-white text-sm">No activity yet for this lead.</p>
+                  <p className="text-[#9583a5] dark:text-white text-sm">
+                    {detailActivityFilter === 'emails' ? 'No emails found for this lead.' : 'No activity yet for this lead.'}
+                  </p>
                 </div>
               </div>
             ) : (
-              leadActivityItems.map((item) => {
+              visibleActivities.map((item) => {
                 const meta = detailMeta[item.action];
                 const Icon = meta.Icon;
                 return (
                   <div key={item.id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${meta.bgColor}`}>
                     <Icon className={`h-4 w-4 ${meta.color}`} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[#342044] dark:text-white">{meta.label}</p>
+                      <p className="text-sm font-semibold text-[#342044] dark:text-white">
+                        {item.metadata?.source === 'gmail'
+                          ? item.metadata.direction === 'sent' ? 'Email sent' : 'Email received'
+                          : meta.label}
+                      </p>
+                      {item.metadata?.source === 'gmail' && typeof item.metadata.subject === 'string' && item.metadata.subject && (
+                        <p className="mt-0.5 truncate text-xs text-[#6f5b7e] dark:text-white">{item.metadata.subject}</p>
+                      )}
                       <p className="text-xs text-[#6f5b7e] dark:text-white">{item.timestamp.toLocaleString()}</p>
                     </div>
                     <span className="text-[10px] text-[#9583a5] dark:text-white">{timeAgo(item.timestamp)}</span>
@@ -161,7 +173,7 @@ export default function LeadDetailPage({ params }: { params: Promise<{ id: strin
             lead={detailLead}
             isOpen={showEmailModal}
             onClose={() => setShowEmailModal(false)}
-            onSend={handleEmailSent}
+
           />
           <CallOutcomeModal
             lead={callOutcomeLead}

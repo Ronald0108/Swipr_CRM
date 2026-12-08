@@ -27,6 +27,7 @@ interface LeadsContextType {
   currentIndex: number;
   setCurrentIndex: React.Dispatch<React.SetStateAction<number>>;
   leadsLoading: boolean;
+  hasLoadedLeadScope: boolean;
   fetchLeads: (mode?: FetchLeadsMode) => Promise<void>;
   currentLead: Lead | null;
   isDone: boolean;
@@ -76,6 +77,7 @@ export function LeadsProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   
   const [leads, setLeads] = useState<Lead[]>(() => demoMode ? createDemoLeads() : []);
+  const [loadedLeadScopes, setLoadedLeadScopes] = useState<Set<string>>(() => new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [leadsLoading, setLeadsLoading] = useState(!demoMode);
   const [creatingLead, setCreatingLead] = useState(false);
@@ -94,10 +96,21 @@ export function LeadsProvider({ children }: { children: React.ReactNode }) {
 
   const currentLead = leads[currentIndex] ?? leads[leads.length - 1] ?? null;
   const isDone = !leadsLoading && leads.length > 0 && currentIndex >= leads.length;
+  const leadScopeKey = session && activeOrganization
+    ? `${session.user.id}:${activeOrganization.id}`
+    : null;
+  const hasLoadedLeadScope = demoMode || !leadScopeKey || loadedLeadScopes.has(leadScopeKey);
 
   const fetchLeads = useCallback(async (mode: FetchLeadsMode = 'preserve') => {
     if (demoMode) { setLeads(createDemoLeads()); setCurrentIndex(0); setLeadsLoading(false); return; }
-    if (!session || !activeOrganization) { setLeads([]); setCurrentIndex(0); setLeadsLoading(false); return; }
+    if (!session || !activeOrganization) {
+      setLeads([]);
+      setCurrentIndex(0);
+      setLeadsLoading(false);
+      setLoadedLeadScopes(new Set());
+      return;
+    }
+    const requestedScope = `${session.user.id}:${activeOrganization.id}`;
     setLeadsLoading(true);
     try {
       const { data, error } = await supabase.from('leads').select('*').eq('organization_id', activeOrganization.id);
@@ -108,7 +121,10 @@ export function LeadsProvider({ children }: { children: React.ReactNode }) {
       const nextIndex = getNextLeadIndex(nextLeads, preferredLeadId, currentIndexRef.current);
       setLeads(nextLeads);
       setCurrentIndex(nextIndex);
-    } finally { setLeadsLoading(false); }
+    } finally {
+      setLoadedLeadScopes((previous) => new Set(previous).add(requestedScope));
+      setLeadsLoading(false);
+    }
   }, [session, activeOrganization, demoMode]);
 
   const persistLeadEdit = useCallback(async (leadId: string, field: keyof Lead, value: LeadEditValue) => {
@@ -124,6 +140,15 @@ export function LeadsProvider({ children }: { children: React.ReactNode }) {
   }, [persistLeadEdit]);
 
   const handleCreateLead = useCallback(async () => {
+    if (demoMode) {
+      const newLead = normalizeLeadRow({ ...buildBlankLeadPayload('demo'), id: crypto.randomUUID() });
+      setLeads((prev) => [...prev, newLead]);
+      setCurrentIndex(leads.length);
+      currentLeadIdRef.current = newLead.id;
+      setAutoEditLeadId(newLead.id);
+      setAutoEditLeadToken((token) => token + 1);
+      return;
+    }
     if (!session || !activeOrganization || creatingLead) return;
     setCreatingLead(true);
     try {
@@ -139,7 +164,7 @@ export function LeadsProvider({ children }: { children: React.ReactNode }) {
       setAutoEditLeadId(newLead.id);
       setAutoEditLeadToken((token) => token + 1);
     } finally { setCreatingLead(false); }
-  }, [creatingLead, leads.length, session, activeOrganization]);
+  }, [creatingLead, leads.length, session, activeOrganization, demoMode]);
 
   const handleDeleteCurrentLead = useCallback(async () => {
     if (!session || !activeOrganization || !currentLead) return;
@@ -281,7 +306,7 @@ export function LeadsProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LeadsContext.Provider value={{
-      leads, setLeads, currentIndex, setCurrentIndex, leadsLoading, fetchLeads, currentLead, isDone,
+      leads, setLeads, currentIndex, setCurrentIndex, leadsLoading, hasLoadedLeadScope, fetchLeads, currentLead, isDone,
       handleLeadEdit, autoEditLeadId, autoEditLeadToken, handleCreateLead, creatingLead, handleDeleteCurrentLead, deletingLead, deleteAllLeads,
       leadSearchQuery, setLeadSearchQuery, jumpToLeadSearch, jumpToLeadSearchIndex, leadSearchMatchCount,
       navigatePrev, navigateNext, jumpToFirstLead, triggerSwipeAction,

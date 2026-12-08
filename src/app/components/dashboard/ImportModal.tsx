@@ -31,6 +31,7 @@ function FormatIcon({ format, className = '' }: { format: FileFormat | null; cla
 
 export function ImportModal() {
   const {
+    demoMode,
     showImportModal, setShowImportModal,
     csvHeaders, csvRows, csvPreviewRows, columnMapping, setColumnMapping,
     importFileName, importError, importSuccess, importing, importProgress,
@@ -48,8 +49,8 @@ export function ImportModal() {
   const handleDragIn = useCallback((e: DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(true);
-  }, []);
+    if (!demoMode) setIsDragOver(true);
+  }, [demoMode]);
 
   const handleDragOut = useCallback((e: DragEvent) => {
     e.preventDefault();
@@ -62,8 +63,8 @@ export function ImportModal() {
     e.stopPropagation();
     setIsDragOver(false);
     const file = e.dataTransfer?.files?.[0];
-    if (file) void handleFileSelected(file);
-  }, [handleFileSelected]);
+    if (file && !demoMode) void handleFileSelected(file);
+  }, [handleFileSelected, demoMode]);
 
   return (
     <AnimatePresence>
@@ -102,7 +103,7 @@ export function ImportModal() {
                     {fileFormat && <FormatBadge format={fileFormat} />}
                   </div>
                   <p className="text-[var(--text-secondary)] text-xs">
-                    Drop any file — CSV, JSON, Excel, vCard, or XML.
+                    {demoMode ? 'File uploads are disabled in the demo.' : 'Drop any file — CSV, JSON, Excel, vCard, or XML.'}
                   </p>
                 </div>
               </div>
@@ -119,6 +120,7 @@ export function ImportModal() {
                 {/* Drag & Drop Zone */}
                 <label
                   htmlFor="file-upload-input"
+                  aria-disabled={demoMode}
                   className={`drop-zone flex flex-col items-center justify-center gap-3 px-4 py-8 cursor-pointer text-center ${isDragOver ? 'drop-active' : ''}`}
                   onDragEnter={handleDragIn}
                   onDragLeave={handleDragOut}
@@ -144,6 +146,7 @@ export function ImportModal() {
                   <input
                     id="file-upload-input"
                     type="file"
+                    disabled={demoMode}
                     accept=".csv,.tsv,.json,.ndjson,.jsonl,.xlsx,.xls,.vcf,.vcard,.xml"
                     className="hidden"
                     onChange={(e) => void handleFileSelected(e.target.files?.[0] ?? null)}
@@ -332,7 +335,7 @@ export function ImportModal() {
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => void handleImportLeads()}
-                      disabled={importing || csvHeaders.length === 0}
+                      disabled={demoMode || importing || csvHeaders.length === 0}
                       className="btn-premium px-5 py-2.5 rounded-xl text-xs font-semibold text-white disabled:opacity-40 flex items-center gap-2"
                       style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', border: '1px solid rgba(99,102,241,0.3)' }}
                     >

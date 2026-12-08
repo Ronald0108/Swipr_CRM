@@ -215,7 +215,7 @@ export function NewDashboardView({ demoMode }: {
   const openIntegrations = () => {
     setShowCrmModal(true);
     setCrmError('');
-    void loadCrmStatus();
+    if (!demoMode) void loadCrmStatus();
   };
 
   const openImport = () => {
@@ -627,7 +627,7 @@ function NewDashboardHeader({
           )}
         </div>
 
-        {!demoMode && <nav className="ml-auto hidden items-center gap-1 lg:flex">
+        <nav className="ml-auto hidden items-center gap-1 lg:flex">
           <button type="button" className="rounded-xl bg-[#eee4ff] dark:bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#5b21b6] dark:text-white">Leads</button>
           <button type="button" onClick={onIntegrations} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#5f5d54] dark:text-white hover:bg-[#eee4ff] dark:hover:bg-neutral-900">
             Integrations
@@ -638,26 +638,28 @@ function NewDashboardHeader({
           <button type="button" onClick={onExport} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#5f5d54] dark:text-white hover:bg-[#eee4ff] dark:hover:bg-neutral-900">
             Export
           </button>
-        </nav>}
+        </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-3">
           {demoMode && <Link href="/" className="rounded-2xl bg-purple-600 px-4 py-3 text-sm font-bold text-white">Exit demo</Link>}
-          {!demoMode && <button
+          <button
             type="button"
             onClick={onCreate}
             disabled={creating}
+            aria-label="New lead"
             className="inline-flex h-11 items-center gap-2 rounded-2xl bg-[#6d28d9] px-3.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(109,40,217,0.22)] disabled:opacity-50 sm:px-5"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">{creating ? 'Adding…' : 'New lead'}</span>
-          </button>}
+          </button>
           {!demoMode && <div className="hidden sm:block">
             <SettingsMenu />
           </div>}
         </div>
       </div>
 
-      {!demoMode && <div className="flex items-center justify-center gap-1 border-t border-[#e7e4db] dark:border-neutral-800 px-3 py-2 lg:hidden">
+      <div className="flex items-center justify-center gap-1 border-t border-[#e7e4db] dark:border-neutral-800 px-3 py-2 lg:hidden">
+        <span className="rounded-xl bg-[#eee4ff] dark:bg-neutral-900 px-3 py-2 text-xs font-bold text-[#5b21b6] dark:text-white">Leads</span>
         <button type="button" onClick={onIntegrations} className="grid h-9 w-9 place-items-center rounded-xl text-[#666457] dark:text-white hover:bg-white dark:hover:bg-black" aria-label="Open integrations">
           <RefreshCw className="h-4 w-4" />
         </button>
@@ -667,10 +669,10 @@ function NewDashboardHeader({
         <button type="button" onClick={onExport} className="grid h-9 w-9 place-items-center rounded-xl text-[#666457] dark:text-white hover:bg-white dark:hover:bg-black" aria-label="Export leads">
           <Download className="h-4 w-4" />
         </button>
-        <div className="sm:hidden">
+        {!demoMode && <div className="sm:hidden">
           <SettingsMenu />
-        </div>
-      </div>}
+        </div>}
+      </div>
     </motion.header>
   );
 }

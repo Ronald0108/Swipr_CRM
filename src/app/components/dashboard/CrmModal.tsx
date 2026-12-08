@@ -1,7 +1,8 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { RefreshCw, X, Unplug, ArrowDownToLine, ArrowUpFromLine, Repeat2, ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { RefreshCw, X, Unplug, ArrowDownToLine, ArrowUpFromLine, Repeat2, ExternalLink, CheckCircle2, AlertCircle, Loader2, Inbox } from 'lucide-react';
 import { useApp } from '@/app/providers';
 import { CRM_PROVIDER_INFO, type CrmProvider as CrmProviderType } from '@/app/contexts/CrmContext';
 
@@ -37,6 +38,7 @@ function StatusDot({ status }: { status: string }) {
 
 export function CrmModal() {
   const {
+    demoMode,
     showCrmModal, setShowCrmModal,
     connections, syncRuns, crmAction, crmActionProvider, crmError, crmResult, crmBusy,
     startOAuth, runCrmAction, getConnection,
@@ -50,8 +52,7 @@ export function CrmModal() {
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={(event) => { if (event.target === event.currentTarget) setShowCrmModal(false); }}
         >
           <motion.div
@@ -59,25 +60,18 @@ export function CrmModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 18 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="w-full max-w-3xl rounded-3xl overflow-hidden"
-            style={{
-              background: 'var(--surface-overlay)',
-              border: '1px solid var(--glass-border)',
-              boxShadow: 'var(--shadow-modal)',
-              backdropFilter: 'blur(var(--glass-blur))',
-            }}
+            className="integrations-dialog w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-white shadow-2xl dark:bg-neutral-950"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4"
               style={{ borderBottom: '1px solid var(--border-subtle)' }}>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ background: 'var(--accent-indigo-soft)', border: '1px solid rgba(67, 130, 223, 0.2)' }}>
-                  <RefreshCw className="w-5 h-5 text-[var(--accent-indigo)]" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--input-bg)]">
+                  <RefreshCw className="h-5 w-5 text-[var(--text-secondary)]" />
                 </div>
                 <div>
                   <h3 className="text-[var(--text-primary)] text-lg font-semibold tracking-tight">Integrations</h3>
-                  <p className="text-[var(--text-secondary)] text-xs">Connect your CRM to sync contacts with Swipr.</p>
+                  <p className="text-[var(--text-secondary)] text-xs">Manage CRM connections and email history.</p>
                 </div>
               </div>
               <button
@@ -89,6 +83,7 @@ export function CrmModal() {
             </div>
 
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              {demoMode && <p className="text-xs text-[var(--text-secondary)]">Integration actions are disabled in the demo.</p>}
               {/* Error Banner */}
               {crmError && (
                 <motion.div
@@ -108,13 +103,12 @@ export function CrmModal() {
                   className="grid grid-cols-4 gap-2"
                 >
                   {([
-                    ['Created', crmResult.created, '#10B981'],
-                    ['Updated', crmResult.updated, '#6366F1'],
-                    ['Skipped', crmResult.skipped, '#F59E0B'],
-                    ['Failed', crmResult.failed, '#F43F5E'],
-                  ] as const).map(([label, value, color]) => (
-                    <div key={label} className="rounded-xl px-3 py-2.5 text-center"
-                      style={{ background: `${color}08`, border: `1px solid ${color}20` }}>
+                    ['Created', crmResult.created, 'border-emerald-500/20 bg-emerald-500/5'],
+                    ['Updated', crmResult.updated, 'border-[var(--border-subtle)] bg-[var(--input-bg)]'],
+                    ['Skipped', crmResult.skipped, 'border-amber-500/20 bg-amber-500/5'],
+                    ['Failed', crmResult.failed, 'border-rose-500/20 bg-rose-500/5'],
+                  ] as const).map(([label, value, tone]) => (
+                    <div key={label} className={`rounded-xl border px-3 py-2.5 text-center ${tone}`}>
                       <p className="text-[var(--text-primary)] text-lg font-bold tabular-nums">{value}</p>
                       <p className="text-[var(--text-secondary)] text-[10px] font-medium">{label}</p>
                     </div>
@@ -171,9 +165,8 @@ export function CrmModal() {
                           {!connection ? (
                             <button
                               onClick={() => void startOAuth(provider)}
-                              disabled={crmBusy}
-                              className="btn-premium flex-1 rounded-xl px-3 py-2 text-[11px] font-bold text-white disabled:opacity-40 hover:opacity-90"
-                              style={{ background: info.accentColor, border: `1px solid ${info.accentColor}` }}
+                              disabled={demoMode || crmBusy}
+                              className="btn-premium flex-1 rounded-xl bg-neutral-700 px-3 py-2 text-[11px] font-bold text-white hover:bg-neutral-600 disabled:opacity-40"
                             >
                               {isActingOnThis && crmAction === 'connect' ? (
                                 <span className="flex items-center gap-1.5 justify-center">
@@ -195,7 +188,7 @@ export function CrmModal() {
                                 <button
                                   key={action}
                                   onClick={() => void runCrmAction(provider, action)}
-                                  disabled={crmBusy}
+                                  disabled={demoMode || crmBusy}
                                   className="btn-premium rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-[var(--text-secondary)] disabled:opacity-30 flex items-center gap-1 transition-colors hover:bg-[var(--input-bg)]/80"
                                   style={{ border: '1px solid var(--border-subtle)' }}
                                 >
@@ -209,7 +202,7 @@ export function CrmModal() {
                               ))}
                               <button
                                 onClick={() => void runCrmAction(provider, 'disconnect')}
-                                disabled={crmBusy}
+                                disabled={demoMode || crmBusy}
                                 className="btn-premium rounded-lg px-2 py-1.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400 disabled:opacity-30 flex items-center gap-1 transition-colors hover:bg-rose-500/15"
                                 style={{ border: '1px solid rgba(244,63,94,0.15)' }}
                               >
@@ -240,6 +233,20 @@ export function CrmModal() {
                   );
                 })}
               </div>
+              {!demoMode && (
+                <Link
+                  href="/dashboard/settings/integrations#email-inbox"
+                  onClick={() => setShowCrmModal(false)}
+                  className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] px-4 py-3 hover:bg-[var(--input-bg)]"
+                >
+                  <Inbox aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">Email Inbox</p>
+                    <p className="text-xs text-[var(--text-secondary)]">Connect Gmail and manage email sync.</p>
+                  </div>
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)]" />
+                </Link>
+              )}
             </div>
           </motion.div>
         </motion.div>

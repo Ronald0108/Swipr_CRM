@@ -42,6 +42,7 @@ import { CallOutcomeModal } from "@/app/components/CallOutcomeModal";
 import { SettingsMenu } from "@/app/components/dashboard/SettingsMenu";
 import { StatsSidebar } from "@/app/components/dashboard/StatsSidebar";
 import { NewDashboardView } from "@/app/components/dashboard/NewDashboardView";
+import { LoadingDots } from "@/app/components/LoadingDots";
 
 // ── Home Page ─────────────────────────────────────────────────────────────
 export default function HomePage() {
@@ -64,6 +65,7 @@ export default function HomePage() {
     currentIndex,
     setCurrentIndex,
     leadsLoading,
+    hasLoadedLeadScope,
     fetchLeads,
     currentLead,
     isDone,
@@ -99,7 +101,6 @@ export default function HomePage() {
     handleCallOutcome,
     closeCallOutcomeModal,
     handleSaveNotes,
-    handleEmailSent,
     leadSearchQuery,
     setLeadSearchQuery,
     jumpToLeadSearch,
@@ -236,7 +237,15 @@ export default function HomePage() {
   ]);
 
   // ── Auth loading ──
-  if (authLoading || organizationLoading) {
+  const initialDataLoading = authLoading || organizationLoading || (session && !hasLoadedLeadScope);
+
+  if (initialDataLoading) {
+    const loadingMessage = authLoading
+      ? "Checking your session…"
+      : organizationLoading
+        ? "Loading your workspace…"
+        : "Loading your leads…";
+
     return (
       <div
         className="h-screen w-screen flex items-center justify-center transition-colors duration-300"
@@ -247,16 +256,11 @@ export default function HomePage() {
           animate={{ opacity: 1, scale: 1 }}
           className="text-center"
         >
-          <div
-            className="w-12 h-12 mx-auto mb-4 rounded-2xl flex items-center justify-center"
-            style={{ background: "rgba(99,102,241,0.12)" }}
-          >
-            <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
-          </div>
+          <LoadingDots className="mx-auto mb-4 h-12" dotClassName="bg-white" />
           <p className="text-white/80 text-sm font-semibold">
             Loading Swipr
           </p>
-          <p className="text-white/20 text-xs mt-1">Checking your session…</p>
+          <p className="text-white/40 text-xs mt-1">{loadingMessage}</p>
         </motion.div>
       </div>
     );
@@ -505,11 +509,7 @@ export default function HomePage() {
                 lead={currentLead}
                 isOpen={showEmailModal}
                 onClose={() => setShowEmailModal(false)}
-                onSend={handleEmailSent}
-                onKeyboardSend={() => {
-                  setPressedKey("E");
-                  window.setTimeout(() => setPressedKey(null), 300);
-                }}
+
               />
             </>
           )}
@@ -691,11 +691,7 @@ export default function HomePage() {
             lead={currentLead}
             isOpen={showEmailModal}
             onClose={() => setShowEmailModal(false)}
-            onSend={handleEmailSent}
-            onKeyboardSend={() => {
-              setPressedKey("E");
-              window.setTimeout(() => setPressedKey(null), 300);
-            }}
+
           />
         </>
       )}

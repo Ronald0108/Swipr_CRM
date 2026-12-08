@@ -158,6 +158,22 @@
   --settings-menu-border: #363636;
 }
 
+.integrations-dialog {
+  --input-bg: #f5f5f5;
+  --border-subtle: #e5e5e5;
+  --text-primary: #171717;
+  --text-secondary: #404040;
+  --text-tertiary: #525252;
+}
+
+.dark .integrations-dialog {
+  --input-bg: #171717;
+  --border-subtle: #303030;
+  --text-primary: #fafafa;
+  --text-secondary: #e5e5e5;
+  --text-tertiary: #a3a3a3;
+}
+
 .new-dashboard-overlays [style*="var(--shadow-modal)"] {
   box-shadow: 0 24px 70px rgba(74, 38, 112, 0.2), 0 4px 18px rgba(74, 38, 112, 0.08) !important;
 }
@@ -187,6 +203,11 @@
   background: #000000;
   position: relative;
   overflow: hidden;
+}
+
+@keyframes loading-dot-pulse {
+  0%, 100% { opacity: 0.28; transform: scale(0.72); }
+  35% { opacity: 1; transform: scale(1); }
 }
 
 .login-gradient-bg::before {
@@ -251,6 +272,10 @@
   outline: 2px solid rgba(99, 102, 241, 0.5);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+:is(.integrations-page, .integrations-dialog) :focus-visible {
+  outline-color: #737373;
 }
 
 /* ── Premium Micro-Animations ───────────────────────────── */

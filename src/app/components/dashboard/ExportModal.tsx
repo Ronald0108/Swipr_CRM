@@ -8,7 +8,7 @@ import { exportLeads, ExportFormat, EXPORT_FORMAT_INFO, EXPORTABLE_FIELDS } from
 import type { Lead } from '@/app/data/leads';
 
 export function ExportModal() {
-  const { leads } = useApp();
+  const { leads, demoMode } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [selectedFields, setSelectedFields] = useState<Set<keyof Lead>>(
@@ -34,7 +34,7 @@ export function ExportModal() {
   }, []);
 
   const handleExport = useCallback(async () => {
-    if (leads.length === 0 || selectedFields.size === 0) return;
+    if (demoMode || leads.length === 0 || selectedFields.size === 0) return;
     setExporting(true);
     setExportDone(false);
     try {
@@ -46,7 +46,7 @@ export function ExportModal() {
     } finally {
       setExporting(false);
     }
-  }, [leads, format, selectedFields]);
+  }, [leads, format, selectedFields, demoMode]);
 
   return (
     <AnimatePresence>
@@ -91,6 +91,7 @@ export function ExportModal() {
             </div>
 
             <div className="p-6 space-y-5">
+              {demoMode && <p className="text-xs text-[var(--text-secondary)]">Downloads are disabled in the demo.</p>}
               {/* Format Selection */}
               <div>
                 <p className="text-[var(--text-tertiary)] text-[9px] uppercase tracking-[0.15em] font-semibold mb-2.5">Format</p>
@@ -181,7 +182,7 @@ export function ExportModal() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => void handleExport()}
-                    disabled={exporting || leads.length === 0 || selectedFields.size === 0}
+                    disabled={demoMode || exporting || leads.length === 0 || selectedFields.size === 0}
                     className="btn-premium px-5 py-2.5 rounded-xl text-xs font-semibold text-white/90 disabled:opacity-40 flex items-center gap-2"
                     style={{ background: 'linear-gradient(135deg, #F59E0B, #F97316)', border: '1px solid rgba(245,158,11,0.3)' }}
                   >

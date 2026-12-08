@@ -251,6 +251,26 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.functions.invoke(functionName, { body: { organizationId: activeOrganization.id } });
       if (error) throw error;
       setCrmResult((data?.result as CrmSyncResult | undefined) ?? null);
+      const importedLeadIds: string[] = data?.importedLeadIds ?? [];
+      if (action === 'import' || action === 'sync') {
+        for (let index = 0; index < importedLeadIds.length; index += 25) {
+          const { data: history, error: historyError } = await supabase.functions.invoke('gmail-sync-metadata', {
+            body: {
+              organizationId: activeOrganization.id,
+              leadIds: importedLeadIds.slice(index, index + 25),
+            },
+          });
+          if (historyError) {
+            const response = historyError.context;
+            const details = response instanceof Response
+              ? await response.json().catch(() => null)
+              : null;
+            setCrmError(`CRM import finished. Gmail history lookup failed. ${details?.error ?? historyError.message} Run Import again to retry.`);
+            break;
+          }
+          if (history?.mailboxConnected === false) break;
+        }
+      }
       await loadCrmStatus();
       if (action !== 'disconnect') {
         await fetchLeads();

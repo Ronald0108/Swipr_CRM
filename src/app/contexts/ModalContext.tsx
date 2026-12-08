@@ -34,7 +34,6 @@ interface ModalContextType {
   closeCallOutcomeModal: () => void;
   
   handleSaveNotes: (notes: string) => void;
-  handleEmailSent: () => void;
 }
 
 const ModalContext = createContext<ModalContextType | null>(null);
@@ -130,11 +129,6 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     triggerSwipeAction('notes', addActivity);
   }, [addActivity, currentIndex, handleLeadEdit, leads, triggerSwipeAction]);
 
-  const handleEmailSent = useCallback(() => {
-    if (!leads[currentIndex]) return;
-    triggerSwipeAction('email', addActivity);
-  }, [currentIndex, leads, addActivity, triggerSwipeAction]);
-
   useEffect(() => {
     return () => { if (callNoticeTimeoutRef.current) window.clearTimeout(callNoticeTimeoutRef.current); };
   }, []);
@@ -146,7 +140,7 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
       showImportModal, setShowImportModal, showCrmModal, setShowCrmModal,
       callNotice, promptLeadCall, promptLeadEmail, showCallNoticeMessage,
       showCallOutcomeModal, callOutcomeLead, handleCallOutcome, closeCallOutcomeModal,
-      handleSaveNotes, handleEmailSent
+      handleSaveNotes
     }}>
       {children}
     </ModalContext.Provider>

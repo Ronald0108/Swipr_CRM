@@ -37,11 +37,11 @@ Deno.serve(async (req) => {
       let responseBody;
       try { responseBody = JSON.parse(bodyText); } catch { throw new Error(`${name} failed with non-JSON response.`); }
       if (!response.ok) throw new Error(responseBody.error ?? `${name} failed.`);
-      return responseBody.result;
+      return responseBody;
     };
 
-    const imported = await invoke('hubspot-import-contacts');
-    const exported = await invoke('hubspot-export-contacts');
+    const { result: imported, importedLeadIds } = await invoke('hubspot-import-contacts');
+    const { result: exported } = await invoke('hubspot-export-contacts');
     const result = {
       created: Number(imported.created ?? 0) + Number(exported.created ?? 0),
       updated: Number(imported.updated ?? 0) + Number(exported.updated ?? 0),
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
     await updateConnectionSyncTime(connection.id);
     await finishSyncRun(runId, result);
-    return jsonResponse({ result });
+    return jsonResponse({ result, importedLeadIds });
   } catch (error) {
     emptyResult.failed = 1;
     emptyResult.errors = [error instanceof Error ? error.message : 'HubSpot sync failed.'];

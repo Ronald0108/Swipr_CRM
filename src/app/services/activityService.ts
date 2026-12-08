@@ -11,6 +11,17 @@ interface LeadActivityRow {
   metadata: Record<string, unknown> | null;
 }
 
+export interface GmailLeadMessage {
+  id: string;
+  lead_id: string;
+  direction: 'sent' | 'received';
+  from_address: string;
+  to_addresses: string[];
+  subject: string;
+  sent_at: string;
+  thread_id: string;
+}
+
 function mapRowToLeadActivity(row: LeadActivityRow): LeadActivity {
   return {
     id: row.id,
@@ -56,6 +67,19 @@ export async function fetchLeadActivities(organizationId: string, leadId: string
   if (error) throw error;
 
   return ((data as LeadActivityRow[] | null) ?? []).map(mapRowToLeadActivity);
+}
+
+export async function fetchGmailLeadMessages(organizationId: string, leadId: string, limit = 200) {
+  const { data, error } = await supabase
+    .from('gmail_messages')
+    .select('id, lead_id, direction, from_address, to_addresses, subject, sent_at, thread_id')
+    .eq('organization_id', organizationId)
+    .eq('lead_id', leadId)
+    .order('sent_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return (data as GmailLeadMessage[] | null) ?? [];
 }
 
 export async function insertLeadActivity(userId: string, organizationId: string, leadId: string, activityType: ActivityType, metadata: Record<string, unknown> = {}) {
