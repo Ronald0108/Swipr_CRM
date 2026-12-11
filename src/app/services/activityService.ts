@@ -82,6 +82,40 @@ export async function fetchGmailLeadMessages(organizationId: string, leadId: str
   return (data as GmailLeadMessage[] | null) ?? [];
 }
 
+export async function readGmailLeadMessage(
+  organizationId: string,
+  leadId: string,
+  messageId: string,
+  signal: AbortSignal,
+) {
+  const { data, error } = await supabase.functions.invoke<{ text: string }>('gmail-read-message', {
+    body: { organizationId, leadId, messageId },
+    signal,
+  });
+  if (error) {
+    const response = error.context;
+    const details = response instanceof Response ? await response.json().catch(() => null) : null;
+    throw new Error(typeof details?.error === 'string' ? details.error : error.message);
+  }
+  if (typeof data?.text !== 'string') throw new Error('Gmail returned an invalid response.');
+  return data.text;
+}
+
+export async function pushHubSpotCallOutcome(organizationId: string, leadId: string, activityId: string) {
+  const { data, error } = await supabase.functions.invoke<{ status: 'synced' | 'already_synced' }>(
+    'hubspot-push-call-outcome',
+    { body: { organizationId, leadId, activityId } },
+  );
+  if (error) {
+    const details = error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+    throw new Error(typeof details?.error === 'string' ? details.error : error.message);
+  }
+  if (data?.status !== 'synced' && data?.status !== 'already_synced') {
+    throw new Error('HubSpot update returned an invalid response.');
+  }
+  return data.status;
+}
+
 export async function insertLeadActivity(userId: string, organizationId: string, leadId: string, activityType: ActivityType, metadata: Record<string, unknown> = {}) {
   const { data, error } = await supabase
     .from('lead_activities')

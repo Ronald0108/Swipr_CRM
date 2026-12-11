@@ -203,7 +203,7 @@ export function ImportModal() {
                               const value = e.target.value as LeadImportField;
                               setColumnMapping((prev) => ({ ...prev, [header]: value }));
                             }}
-                            className="w-full rounded-lg px-2.5 py-1.5 text-[11px] text-[var(--text-primary)] bg-[var(--surface-base)] border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-indigo)]/50"
+                            className="w-full rounded-lg px-2.5 py-1.5 text-[11px] text-[var(--text-primary)] bg-[var(--surface-base)] border border-[var(--border-subtle)] focus:outline-none focus:ring-1 focus:ring-ring"
                           >
                             {IMPORTABLE_FIELDS.map((field) => (
                               <option key={field.value} value={field.value} className="bg-[var(--surface-overlay)] text-[var(--text-primary)]">{field.label}</option>

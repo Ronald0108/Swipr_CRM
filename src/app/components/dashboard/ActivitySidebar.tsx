@@ -86,7 +86,7 @@ export function ActivitySidebar({ collapsed }: ActivitySidebarProps) {
                 }
               }}
               placeholder="Search leads..."
-              className="w-full bg-[var(--input-bg)] border border-[var(--border-default)] rounded-xl pl-9 pr-8 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-indigo)] transition-all"
+              className="w-full bg-[var(--input-bg)] border border-[var(--border-default)] rounded-xl pl-9 pr-8 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none transition-all"
             />
             {leadSearchQuery && (
               <button

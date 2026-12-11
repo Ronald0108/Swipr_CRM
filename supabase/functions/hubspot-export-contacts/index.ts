@@ -1,3 +1,4 @@
+import { assertCrmWorkspaceAccess, CrmWorkspaceAccessError } from "../_shared/crm-workspace-access.ts";
 import {
   createSyncRun,
   fetchHubSpotContactPropertyNames,
@@ -39,10 +40,9 @@ Deno.serve(async (req) => {
     const organizationId = body.organizationId;
     if (!organizationId) throw new Error('Missing organizationId');
 
-    const { supabase, user } = await getAuthenticatedUser(req);
+    const { supabase, user, authorization } = await getAuthenticatedUser(req);
     
-    const { data: member } = await supabase.from('organization_members').select('id').eq('organization_id', organizationId).eq('user_id', user.id).maybeSingle();
-    if (!member) throw new Error('Unauthorized for this organization.');
+    await assertCrmWorkspaceAccess(authorization, organizationId);
 
     const connection = await getActiveConnection(organizationId);
     const syncRun = await createSyncRun(user.id, organizationId, connection.id, 'export');
@@ -69,19 +69,25 @@ Deno.serve(async (req) => {
         let contactId = link?.external_contact_id as string | undefined;
         const properties = leadToHubSpotProperties(lead, propertyNames);
 
-        if (contactId) {
+        const hasProperties = Object.keys(properties).length > 0;
+        if (contactId && hasProperties) {
           await hubspotRequest(accessToken, `/crm/v3/objects/contacts/${contactId}`, {
             method: 'PATCH',
             body: JSON.stringify({ properties }),
           });
           result.updated += 1;
-        } else {
+        } else if (!contactId && hasProperties) {
           const contact = await hubspotRequest(accessToken, '/crm/v3/objects/contacts', {
             method: 'POST',
             body: JSON.stringify({ properties }),
           });
           contactId = contact.id;
           result.created += 1;
+        } else if (!contactId) {
+          result.skipped += 1;
+          continue;
+        } else {
+          result.skipped += 1;
         }
 
         await supabase.from('crm_contact_links').upsert({
@@ -110,6 +116,7 @@ Deno.serve(async (req) => {
           .select('*')
           .eq('organization_id', organizationId)
           .eq('lead_id', lead.id)
+          .neq('activity_type', 'call')
           .order('created_at', { ascending: false })
           .limit(10);
 
@@ -127,6 +134,7 @@ Deno.serve(async (req) => {
     await finishSyncRun(runId, result);
     return jsonResponse({ result });
   } catch (error) {
+    if (error instanceof CrmWorkspaceAccessError) return jsonResponse({ error: error.message }, error.status);
     result.failed += 1;
     result.errors.push(error instanceof Error ? error.message : 'HubSpot export failed.');
     if (runId) await finishSyncRun(runId, result, 'error');

@@ -1,3 +1,4 @@
+import { assertCrmWorkspaceAccess, CrmWorkspaceAccessError } from "../_shared/crm-workspace-access.ts";
 import {
   createSyncRun,
   fetchAllHubSpotContacts,
@@ -23,10 +24,9 @@ Deno.serve(async (req) => {
     const organizationId = body.organizationId;
     if (!organizationId) throw new Error('Missing organizationId');
 
-    const { supabase, user } = await getAuthenticatedUser(req);
+    const { supabase, user, authorization } = await getAuthenticatedUser(req);
 
-    const { data: member } = await supabase.from('organization_members').select('id').eq('organization_id', organizationId).eq('user_id', user.id).maybeSingle();
-    if (!member) throw new Error('Unauthorized for this organization.');
+    await assertCrmWorkspaceAccess(authorization, organizationId);
 
     const connection = await getActiveConnection(organizationId);
     const syncRun = await createSyncRun(user.id, organizationId, connection.id, 'import');
@@ -36,6 +36,8 @@ Deno.serve(async (req) => {
     const propertyNames = await fetchHubSpotContactPropertyNames(accessToken);
     const contacts = await fetchAllHubSpotContacts(accessToken, propertyNames);
 
+    const portalId = String(connection.portal_id ?? '');
+    if (!portalId) throw new Error('Reconnect HubSpot to verify the linked account.');
     const importedLeadIds = new Set<string>();
     for (const contact of contacts) {
       try {
@@ -51,6 +53,15 @@ Deno.serve(async (req) => {
         const payload = hubspotContactToLeadPayload(contact, organizationId, user.id);
 
         if (existingLink?.lead_id) {
+          if (existingLink.hubspot_portal_id && existingLink.hubspot_portal_id !== portalId) {
+            throw new Error('This lead is linked to a different HubSpot account.');
+          }
+          if (!existingLink.hubspot_portal_id) {
+            const { error: linkError } = await supabase.from('crm_contact_links')
+              .update({ hubspot_portal_id: portalId })
+              .eq('id', existingLink.id).is('hubspot_portal_id', null);
+            if (linkError) throw linkError;
+          }
           const localUpdatedAt = existingLink.leads?.local_updated_at ? new Date(existingLink.leads.local_updated_at).getTime() : 0;
           const remoteTime = remoteUpdatedAt ? new Date(remoteUpdatedAt).getTime() : 0;
 
@@ -103,6 +114,7 @@ Deno.serve(async (req) => {
             lead_id: createdLead.id,
             provider: 'hubspot',
             external_contact_id: contact.id,
+            hubspot_portal_id: portalId,
             remote_updated_at: remoteUpdatedAt,
             last_synced_at: new Date().toISOString(),
           });
@@ -115,6 +127,7 @@ Deno.serve(async (req) => {
           lead_id: leadId,
           provider: 'hubspot',
           external_contact_id: contact.id,
+          hubspot_portal_id: portalId,
           remote_updated_at: remoteUpdatedAt,
           last_synced_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -129,6 +142,7 @@ Deno.serve(async (req) => {
     await finishSyncRun(runId, result);
     return jsonResponse({ result, importedLeadIds: [...importedLeadIds] });
   } catch (error) {
+    if (error instanceof CrmWorkspaceAccessError) return jsonResponse({ error: error.message }, error.status);
     result.failed += 1;
     result.errors.push(error instanceof Error ? error.message : 'HubSpot import failed.');
     if (runId) await finishSyncRun(runId, result, 'error');

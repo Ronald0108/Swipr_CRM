@@ -1,3 +1,4 @@
+import { assertCrmWorkspaceAccess, CrmWorkspaceAccessError } from "../_shared/crm-workspace-access.ts";
 import {
   createSyncRun,
   finishSyncRun,
@@ -19,16 +20,14 @@ Deno.serve(async (req) => {
     const organizationId = body.organizationId;
     if (!organizationId) throw new Error('Missing organizationId');
 
-    const { supabase, user } = await getAuthenticatedUser(req);
+    const { user, authorization } = await getAuthenticatedUser(req);
     
-    const { data: member } = await supabase.from('organization_members').select('id').eq('organization_id', organizationId).eq('user_id', user.id).maybeSingle();
-    if (!member) throw new Error('Unauthorized for this organization.');
+    await assertCrmWorkspaceAccess(authorization, organizationId);
 
     const connection = await getActiveConnection(organizationId);
     const syncRun = await createSyncRun(user.id, organizationId, connection.id, 'sync');
     runId = syncRun.id;
 
-    const authorization = req.headers.get('Authorization') ?? '';
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     if (!supabaseUrl) throw new Error('Missing SUPABASE_URL.');
 
@@ -62,6 +61,7 @@ Deno.serve(async (req) => {
     await finishSyncRun(runId, result);
     return jsonResponse({ result, importedLeadIds });
   } catch (error) {
+    if (error instanceof CrmWorkspaceAccessError) return jsonResponse({ error: error.message }, error.status);
     emptyResult.failed = 1;
     emptyResult.errors = [error instanceof Error ? error.message : 'Salesforce sync failed.'];
     if (runId) await finishSyncRun(runId, emptyResult, 'error');

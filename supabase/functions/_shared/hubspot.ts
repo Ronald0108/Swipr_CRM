@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.99.2";
+import { crmFieldValue } from "./crm-field-value.ts";
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -341,32 +342,30 @@ export function leadToHubSpotProperties(
   lead: Record<string, unknown>,
   availableProperties: Set<string>,
 ) {
-  const { firstname, lastname } = splitName(String(lead.name ?? ""));
+  const { firstname, lastname } = splitName(crmFieldValue(lead.name, "Lead Name"));
   const properties: Record<string, string> = {
     firstname,
     lastname,
-    email: String(lead.email ?? ""),
-    phone: String(lead.phone ?? ""),
-    company: String(lead.company ?? ""),
-    jobtitle: String(lead.title ?? ""),
+    email: crmFieldValue(lead.email),
+    phone: crmFieldValue(lead.phone),
+    company: crmFieldValue(lead.company, "Insert Company"),
+    jobtitle: crmFieldValue(lead.title, "Position"),
   };
 
   if (availableProperties.has(CUSTOM_CONTACT_PROPERTIES.location)) {
-    properties[CUSTOM_CONTACT_PROPERTIES.location] = String(
-      lead.location ?? "",
-    );
+    properties[CUSTOM_CONTACT_PROPERTIES.location] = crmFieldValue(lead.location);
   }
   if (availableProperties.has(CUSTOM_CONTACT_PROPERTIES.source)) {
-    properties[CUSTOM_CONTACT_PROPERTIES.source] = String(lead.source ?? "");
+    properties[CUSTOM_CONTACT_PROPERTIES.source] = crmFieldValue(lead.source);
   }
   if (availableProperties.has(CUSTOM_CONTACT_PROPERTIES.notes)) {
-    properties[CUSTOM_CONTACT_PROPERTIES.notes] = String(lead.notes ?? "");
+    properties[CUSTOM_CONTACT_PROPERTIES.notes] = crmFieldValue(lead.notes);
   }
   if (availableProperties.has(CUSTOM_CONTACT_PROPERTIES.status)) {
-    properties[CUSTOM_CONTACT_PROPERTIES.status] = String(lead.status ?? "");
+    properties[CUSTOM_CONTACT_PROPERTIES.status] = crmFieldValue(lead.status);
   }
 
-  return properties;
+  return Object.fromEntries(Object.entries(properties).filter(([, value]) => value));
 }
 
 export async function fetchAllHubSpotContacts(

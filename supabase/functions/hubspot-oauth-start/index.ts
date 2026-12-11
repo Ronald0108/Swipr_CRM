@@ -1,3 +1,4 @@
+import { assertCrmWorkspaceAccess, CrmWorkspaceAccessError } from "../_shared/crm-workspace-access.ts";
 import {
   getAuthenticatedUser,
   getHubSpotScopes,
@@ -10,9 +11,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return optionsResponse();
 
   try {
-    const { supabase, user } = await getAuthenticatedUser(req);
+    const { supabase, user, authorization } = await getAuthenticatedUser(req);
     const body =
       req.method === "POST" ? await req.json().catch(() => ({})) : {};
+    await assertCrmWorkspaceAccess(authorization, body.organizationId);
     const state = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
@@ -47,6 +49,7 @@ Deno.serve(async (req) => {
       authUrl: `https://app.hubspot.com/oauth/authorize?${params.toString()}`,
     });
   } catch (error) {
+    if (error instanceof CrmWorkspaceAccessError) return jsonResponse({ error: error.message }, error.status);
     return jsonResponse(
       {
         error:

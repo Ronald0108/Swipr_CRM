@@ -30,6 +30,12 @@ export function getAdminClient() {
   );
 }
 
+export function getUserClient(req: Request) {
+  return createClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_ANON_KEY"), {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+}
+
 export async function getAuthenticatedUser(req: Request) {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("Missing authorization token.");

@@ -77,8 +77,8 @@
 .new-dashboard {
   font-family: "Avenir Next", "Century Gothic", sans-serif;
   background:
-    radial-gradient(900px 460px at 12% -10%, rgba(139, 92, 246, 0.13), transparent 64%),
-    radial-gradient(720px 420px at 100% 15%, rgba(192, 132, 252, 0.16), transparent 62%),
+    radial-gradient(900px 460px at 12% -10%, rgba(115, 115, 115, 0.13), transparent 64%),
+    radial-gradient(720px 420px at 100% 15%, rgba(163, 163, 163, 0.16), transparent 62%),
     #f7f5ef;
 }
 
@@ -93,10 +93,10 @@
 
 .new-dashboard-hero {
   background:
-    linear-gradient(180deg, rgba(30, 15, 55, 0.05) 0%, rgba(25, 10, 48, 0.72) 100%),
-    radial-gradient(circle at 78% 26%, rgba(216, 180, 254, 0.4), transparent 24%),
-    radial-gradient(circle at 21% 22%, rgba(167, 139, 250, 0.34), transparent 30%),
-    linear-gradient(125deg, #a78bfa 0%, #6d3db4 42%, #32145f 100%);
+    linear-gradient(180deg, rgba(23, 23, 23, 0.05) 0%, rgba(23, 23, 23, 0.72) 100%),
+    radial-gradient(circle at 78% 26%, rgba(212, 212, 212, 0.4), transparent 24%),
+    radial-gradient(circle at 21% 22%, rgba(163, 163, 163, 0.34), transparent 30%),
+    linear-gradient(125deg, #737373 0%, #525252 42%, #262626 100%);
 }
 
 .dark .new-dashboard-hero {
@@ -124,18 +124,18 @@
 
 .new-dashboard-overlays {
   --surface-overlay: rgba(255, 253, 249, 0.98);
-  --surface-raised: #f5effd;
+  --surface-raised: #f5f5f5;
   --surface-base: #fbf9f5;
-  --input-bg: #f1eafa;
-  --glass-border: rgba(124, 58, 237, 0.2);
-  --border-default: rgba(124, 58, 237, 0.24);
-  --border-subtle: rgba(124, 58, 237, 0.15);
-  --border-strong: rgba(124, 58, 237, 0.28);
-  --text-primary: #342044;
-  --text-secondary: #6f5b7e;
-  --text-tertiary: #9583a5;
-  --accent-indigo: #7c3aed;
-  --accent-indigo-soft: rgba(124, 58, 237, 0.12);
+  --input-bg: #ededed;
+  --glass-border: rgba(115, 115, 115, 0.2);
+  --border-default: rgba(115, 115, 115, 0.24);
+  --border-subtle: rgba(115, 115, 115, 0.15);
+  --border-strong: rgba(115, 115, 115, 0.28);
+  --text-primary: #262626;
+  --text-secondary: #525252;
+  --text-tertiary: #737373;
+  --accent-indigo: #525252;
+  --accent-indigo-soft: rgba(115, 115, 115, 0.12);
   color: var(--text-primary);
   font-family: "Avenir Next", "Century Gothic", sans-serif;
 }
@@ -153,12 +153,13 @@
   --text-primary: #ffffff;
   --text-secondary: #e5e5e5;
   --text-tertiary: #c4c4c4;
-  --accent-indigo: #c4b5fd;
+  --accent-indigo: #d4d4d4;
   --settings-menu-bg: #101010;
   --settings-menu-border: #363636;
 }
 
-.integrations-dialog {
+.integrations-dialog,
+.lead-dialog {
   --input-bg: #f5f5f5;
   --border-subtle: #e5e5e5;
   --text-primary: #171717;
@@ -166,7 +167,8 @@
   --text-tertiary: #525252;
 }
 
-.dark .integrations-dialog {
+.dark .integrations-dialog,
+.dark .lead-dialog {
   --input-bg: #171717;
   --border-subtle: #303030;
   --text-primary: #fafafa;
@@ -174,12 +176,20 @@
   --text-tertiary: #a3a3a3;
 }
 
-.new-dashboard-overlays [style*="var(--shadow-modal)"] {
-  box-shadow: 0 24px 70px rgba(74, 38, 112, 0.2), 0 4px 18px rgba(74, 38, 112, 0.08) !important;
+.lead-dialog {
+  --surface-overlay: #fafafa;
+  --glass-border: #d4d4d4;
+  --border-default: #d4d4d4;
 }
 
-.new-dashboard-overlays [style*="rgba(0,0,0,0.6)"] {
-  background: rgba(45, 24, 69, 0.34) !important;
+.dark .lead-dialog {
+  --surface-overlay: #101010;
+  --glass-border: #363636;
+  --border-default: #404040;
+}
+
+.new-dashboard-overlays [style*="var(--shadow-modal)"] {
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2), 0 4px 18px rgba(0, 0, 0, 0.08) !important;
 }
 
 .dark .new-dashboard-overlays [style*="rgba(0,0,0,0.6)"] {
@@ -190,8 +200,8 @@
 .new-dashboard-overlays [style*="#D97706"],
 .new-dashboard-overlays [style*="#F97316"],
 .new-dashboard-overlays [style*="#3B82F6"] {
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important;
-  border-color: rgba(124, 58, 237, 0.35) !important;
+  background: #404040 !important;
+  border-color: rgba(115, 115, 115, 0.35) !important;
 }
 
 .new-dashboard-overlays [class~="text-white"],
@@ -268,14 +278,18 @@
 
 /* ── Focus Visible (Accessibility) ───────────────────────── */
 
-:focus-visible {
-  outline: 2px solid rgba(99, 102, 241, 0.5);
+:focus-visible:not(input, textarea, [contenteditable]),
+input:is([type="button"], [type="checkbox"], [type="file"], [type="radio"], [type="range"], [type="reset"], [type="submit"]):focus-visible {
+  outline: 2px solid #737373;
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
-:is(.integrations-page, .integrations-dialog) :focus-visible {
+:is(.integrations-dialog, .lead-dialog) :focus-visible {
   outline-color: #737373;
+}
+
+:is(input:not([type="button"], [type="checkbox"], [type="file"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), textarea, [contenteditable]):focus {
+  outline: none;
 }
 
 /* ── Premium Micro-Animations ───────────────────────────── */

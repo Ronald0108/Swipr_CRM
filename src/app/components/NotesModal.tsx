@@ -50,8 +50,7 @@ export function NotesModal({ lead, isOpen, onClose, onSave, onKeyboardSave }: No
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={(e) => e.target === e.currentTarget && onClose()}
         >
           <motion.div
@@ -60,12 +59,11 @@ export function NotesModal({ lead, isOpen, onClose, onSave, onKeyboardSave }: No
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 18 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="w-full max-w-lg rounded-3xl overflow-hidden"
+            className="lead-dialog w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl"
             style={{
               background: 'var(--surface-overlay)',
               border: '1px solid var(--glass-border)',
-              boxShadow: 'var(--shadow-modal)',
-              backdropFilter: 'blur(var(--glass-blur))',
+
             }}
             onKeyDown={handleKeyDown}
           >
@@ -73,9 +71,8 @@ export function NotesModal({ lead, isOpen, onClose, onSave, onKeyboardSave }: No
             <div className="flex items-center justify-between px-6 py-4"
               style={{ borderBottom: '1px solid var(--border-subtle)' }}>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ background: 'rgba(124, 58, 237, 0.12)', border: '1px solid rgba(124, 58, 237, 0.2)' }}>
-                  <FileText className="w-5 h-5 text-violet-600" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--input-bg)]">
+                  <FileText className="w-5 h-5 text-[var(--text-secondary)]" />
                 </div>
                 <div>
                   <h3 className="text-[var(--text-primary)] text-lg font-semibold tracking-tight">Edit Notes</h3>
@@ -123,8 +120,8 @@ export function NotesModal({ lead, isOpen, onClose, onSave, onKeyboardSave }: No
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleSave()}
-                className="btn-premium flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-xs font-semibold transition-colors"
-                style={{ background: 'linear-gradient(135deg, #8B5CF6, #6D28D9)', border: '1px solid rgba(124,58,237,0.35)' }}
+                className="btn-premium bg-neutral-800 hover:bg-neutral-700 flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-xs font-semibold transition-colors"
+
               >
                 <Save className="w-3.5 h-3.5" />
                 Save Notes

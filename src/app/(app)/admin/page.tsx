@@ -429,7 +429,7 @@ export default function AdminDashboardPage() {
                     value={newOrgName} 
                     onChange={(e) => setNewOrgName(e.target.value)}
                     placeholder="e.g. Acme Corp"
-                    className="w-full bg-[#0c0c12] border border-[#1f1f2e] text-white text-sm rounded-xl px-4 py-3 outline-none focus:border-indigo-500/50"
+                    className="w-full bg-[#0c0c12] border border-[#1f1f2e] text-white text-sm rounded-xl px-4 py-3 outline-none"
                   />
                   <p className="text-xs text-gray-500 mt-2">
                     This user will automatically become the <strong className="text-gray-400">Organization Admin</strong> of this new workspace.
@@ -442,7 +442,7 @@ export default function AdminDashboardPage() {
                     <select 
                       value={selectedOrgId} 
                       onChange={(e) => setSelectedOrgId(e.target.value)}
-                      className="w-full bg-[#0c0c12] border border-[#1f1f2e] text-white text-sm rounded-xl px-4 py-3 outline-none focus:border-indigo-500/50"
+                      className="w-full bg-[#0c0c12] border border-[#1f1f2e] text-white text-sm rounded-xl px-4 py-3 outline-none"
                     >
                       <option value="">Select Organization...</option>
                       {orgs.map(org => (
@@ -455,7 +455,7 @@ export default function AdminDashboardPage() {
                     <select 
                       value={selectedOrgRole} 
                       onChange={(e) => setSelectedOrgRole(e.target.value as any)}
-                      className="w-full bg-[#0c0c12] border border-[#1f1f2e] text-white text-sm rounded-xl px-4 py-3 outline-none focus:border-indigo-500/50"
+                      className="w-full bg-[#0c0c12] border border-[#1f1f2e] text-white text-sm rounded-xl px-4 py-3 outline-none"
                     >
                       <option value="member">User (Member)</option>
                       <option value="admin">Organization Admin</option>

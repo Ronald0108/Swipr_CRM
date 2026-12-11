@@ -1,3 +1,4 @@
+import { assertCrmOAuthWorkspaceAccess } from "../_shared/crm-workspace-access.ts";
 import { encryptToken, exchangeCodeForTokens, getAdminClient, getHubSpotIdentity, getHubSpotScopes } from '../_shared/hubspot.ts';
 
 /** Build the callback URI that was used during the authorize step. */
@@ -24,6 +25,7 @@ Deno.serve(async (req) => {
 
     if (stateError || !oauthState) throw new Error('Invalid OAuth state.');
     if (new Date(oauthState.expires_at).getTime() < Date.now()) throw new Error('Expired OAuth state.');
+    await assertCrmOAuthWorkspaceAccess(supabase, oauthState.organization_id, oauthState.user_id);
 
     // Recover the origin that started the flow to build the matching redirect_uri
     const callerOrigin = oauthState.redirect_to ?? appOrigin;

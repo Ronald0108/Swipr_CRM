@@ -22,6 +22,7 @@ export interface ActivityItem {
   leadName: string;
   company: string;
   timestamp: Date;
+  gmailMessageRowId?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -93,6 +94,7 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
       const activityItems = mapActivitiesToItems(activities, leads);
       const gmailItems: ActivityItem[] = gmailMessages.map((message) => ({
         id: `gmail-${message.id}`,
+        gmailMessageRowId: message.id,
         leadId: message.lead_id,
         action: 'email',
         leadName: leads.find((lead) => lead.id === message.lead_id)?.name ?? '',

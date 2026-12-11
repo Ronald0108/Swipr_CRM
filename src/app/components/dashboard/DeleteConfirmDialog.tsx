@@ -18,8 +18,7 @@ export function DeleteConfirmDialog() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={(event) => { if (event.target === event.currentTarget) setShowDeleteConfirm(false); }}
         >
           <motion.div
@@ -27,12 +26,10 @@ export function DeleteConfirmDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="w-full max-w-sm rounded-3xl p-6"
+            className="lead-dialog w-full max-w-sm rounded-3xl p-6 shadow-2xl"
             style={{
               background: 'var(--surface-overlay)',
               border: '1px solid var(--glass-border)',
-              boxShadow: 'var(--shadow-modal)',
-              backdropFilter: 'blur(var(--glass-blur))',
             }}
           >
             <div className="flex items-start gap-4">

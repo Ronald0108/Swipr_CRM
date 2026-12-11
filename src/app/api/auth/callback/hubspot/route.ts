@@ -98,6 +98,13 @@ export async function GET(request: Request) {
     // Recover the origin that initiated the OAuth flow.
     redirectTo = oauthState.redirect_to || fallbackOrigin;
 
+    const { data: canAccessWorkspace, error: accessError } = await supabase.rpc(
+      "user_has_org_access_for_oauth",
+      { org_id: oauthState.organization_id, user_id: oauthState.user_id },
+    );
+    if (accessError) throw new Error("Could not verify workspace access.");
+    if (canAccessWorkspace !== true) throw new Error("You do not have access to this workspace.");
+
     console.log("[HubSpot OAuth] State resolved", {
       storedRedirectTo: oauthState.redirect_to,
       resolvedRedirectTo: redirectTo,

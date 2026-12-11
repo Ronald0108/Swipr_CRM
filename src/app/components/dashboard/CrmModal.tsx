@@ -1,10 +1,12 @@
 'use client';
 
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import Link from 'next/link';
-import { RefreshCw, X, Unplug, ArrowDownToLine, ArrowUpFromLine, Repeat2, ExternalLink, CheckCircle2, AlertCircle, Loader2, Inbox } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { RefreshCw, X, Unplug, ArrowDownToLine, ArrowUpFromLine, Repeat2, ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useApp } from '@/app/providers';
 import { CRM_PROVIDER_INFO, type CrmProvider as CrmProviderType } from '@/app/contexts/CrmContext';
+import { GmailIntegration } from './GmailIntegration';
 
 /** CRM Provider brand logos (inline SVG for crisp rendering) */
 function ProviderLogo({ provider, size = 24 }: { provider: CrmProviderType; size?: number }) {
@@ -37,12 +39,21 @@ function StatusDot({ status }: { status: string }) {
 }
 
 export function CrmModal() {
+  const searchParams = useSearchParams();
   const {
-    demoMode,
+    demoMode, activeOrganization,
     showCrmModal, setShowCrmModal,
-    connections, syncRuns, crmAction, crmActionProvider, crmError, crmResult, crmBusy,
+    syncRuns, crmAction, crmActionProvider, crmError, crmResult, crmBusy,
     startOAuth, runCrmAction, getConnection,
   } = useApp();
+  const gmailStatus = searchParams.get('gmail');
+  const openingFromLink = searchParams.get('integrations') === 'open';
+
+  useEffect(() => {
+    if (!demoMode && (openingFromLink || gmailStatus === 'connected' || gmailStatus === 'error')) {
+      setShowCrmModal(true);
+    }
+  }, [demoMode, gmailStatus, openingFromLink, setShowCrmModal]);
 
   const allProviders: CrmProviderType[] = ['hubspot', 'salesforce', 'pipedrive', 'zoho'];
 
@@ -60,10 +71,10 @@ export function CrmModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 18 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="integrations-dialog w-full max-w-3xl overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-white shadow-2xl dark:bg-neutral-950"
+            className="integrations-dialog flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-white shadow-2xl dark:bg-neutral-950"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4"
+            <div className="flex shrink-0 items-center justify-between px-4 py-4 sm:px-6"
               style={{ borderBottom: '1px solid var(--border-subtle)' }}>
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--input-bg)]">
@@ -75,6 +86,8 @@ export function CrmModal() {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close Integrations"
                 onClick={() => setShowCrmModal(false)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--input-bg)]"
               >
@@ -82,7 +95,7 @@ export function CrmModal() {
               </button>
             </div>
 
-            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6">
               {demoMode && <p className="text-xs text-[var(--text-secondary)]">Integration actions are disabled in the demo.</p>}
               {/* Error Banner */}
               {crmError && (
@@ -233,20 +246,7 @@ export function CrmModal() {
                   );
                 })}
               </div>
-              {!demoMode && (
-                <Link
-                  href="/dashboard/settings/integrations#email-inbox"
-                  onClick={() => setShowCrmModal(false)}
-                  className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] px-4 py-3 hover:bg-[var(--input-bg)]"
-                >
-                  <Inbox aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">Email Inbox</p>
-                    <p className="text-xs text-[var(--text-secondary)]">Connect Gmail and manage email sync.</p>
-                  </div>
-                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)]" />
-                </Link>
-              )}
+              {!demoMode && <GmailIntegration organizationId={activeOrganization?.id} />}
             </div>
           </motion.div>
         </motion.div>

@@ -90,8 +90,7 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={handleClose}
         >
           <motion.div
@@ -109,7 +108,6 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
               background: 'var(--surface-overlay)',
               border: '1px solid var(--glass-border)',
               boxShadow: 'var(--shadow-modal)',
-              backdropFilter: 'blur(var(--glass-blur))',
             }}
           >
             {/* ── Header ── */}

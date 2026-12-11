@@ -203,8 +203,7 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={(e) => !saving && e.target === e.currentTarget && onClose()}
     >
       <motion.div
@@ -213,12 +212,11 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 18 }}
         transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-        className="w-full max-w-2xl rounded-3xl overflow-hidden"
+        className="lead-dialog w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl"
         style={{
           background: 'var(--surface-overlay)',
           border: '1px solid var(--glass-border)',
-          boxShadow: 'var(--shadow-modal)',
-          backdropFilter: 'blur(var(--glass-blur))',
+
         }}
         onKeyDown={handleKeyDown}
       >
@@ -226,9 +224,8 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
         <div className="flex items-center justify-between px-6 py-4"
           style={{ borderBottom: '1px solid var(--border-subtle)' }}>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
-              <Mail className="w-5 h-5 text-purple-500" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--input-bg)]">
+              <Mail className="w-5 h-5 text-[var(--text-secondary)]" />
             </div>
             <div>
               <h3 className="text-[var(--text-primary)] text-lg font-semibold tracking-tight">Draft Email</h3>
@@ -266,7 +263,7 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
                         key={t.id}
                         onClick={() => selectTemplate(t.id)}
                         className={`w-full text-left px-4 py-2.5 text-xs transition-colors ${
-                          template === t.id ? 'text-purple-500 font-semibold bg-purple-500/10' : 'text-[var(--text-secondary)] hover:bg-[var(--input-bg)]'
+                          template === t.id ? 'bg-neutral-200 font-semibold text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100' : 'text-[var(--text-secondary)] hover:bg-[var(--input-bg)]'
                         }`}
                       >
                         {t.label}
@@ -328,7 +325,7 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
           <button
             onClick={() => void handleSaveDraft()}
             disabled={loading || loadFailed || saving}
-            className="btn-premium shrink-0 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+            className="btn-premium bg-neutral-800 hover:bg-neutral-700 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
           >
             {saving ? 'Saving...' : 'Save Draft'}
           </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useApp } from '@/app/providers';
-import { CheckCircle, XCircle, Voicemail, SkipForward, RefreshCw, Loader2, Link2 } from 'lucide-react';
+import { CheckCircle, XCircle, Voicemail, SkipForward, RefreshCw, Loader2 } from 'lucide-react';
 import { CRM_PROVIDER_INFO, CrmProvider } from '@/app/contexts/CrmContext';
 import { motion } from 'motion/react';
 
@@ -16,7 +16,6 @@ export function StatsSidebar() {
     crmAction,
     crmActionProvider,
     runCrmAction,
-    setShowCrmModal,
   } = useApp();
 
   // Progress metrics
@@ -157,17 +156,9 @@ export function StatsSidebar() {
 
         {/* Section 3: CRM Connection Status */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-[var(--text-tertiary)] text-[10px] uppercase tracking-[0.15em] font-bold">
-              CRM Sync
-            </h4>
-            <button
-              onClick={() => setShowCrmModal(true)}
-              className="text-[var(--accent-indigo)] text-[10px] font-semibold flex items-center gap-1 hover:underline"
-            >
-              <Link2 className="w-2.5 h-2.5" /> Configure
-            </button>
-          </div>
+          <h4 className="mb-3 text-[var(--text-tertiary)] text-[10px] uppercase tracking-[0.15em] font-bold">
+            CRM Sync
+          </h4>
 
           <div className="space-y-2">
             {providers.map((provider) => {

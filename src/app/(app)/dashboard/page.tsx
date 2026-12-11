@@ -5,9 +5,7 @@ import {
   Award,
   CheckCircle,
   Plus,
-  RefreshCw,
   SkipForward,
-  Upload,
   Users,
   Voicemail,
   XCircle,
@@ -18,6 +16,7 @@ import Link from "next/link";
 import { LeadCard, type SwipeAction } from "@/app/components/LeadCard";
 import { NotesModal } from "@/app/components/NotesModal";
 import { EmailDraftModal } from "@/app/components/EmailDraftModal";
+import { LeadHistoryDialog } from "@/app/components/LeadHistoryDialog";
 import { CrmModal } from "@/app/components/dashboard/CrmModal";
 import { ImportModal } from "@/app/components/dashboard/ImportModal";
 import { ExportModal } from "@/app/components/dashboard/ExportModal";
@@ -48,6 +47,7 @@ import { LoadingDots } from "@/app/components/LoadingDots";
 export default function HomePage() {
   const app = useApp();
   const [activityCollapsed, setActivityCollapsed] = useState(false);
+  const [historyLead, setHistoryLead] = useState<{ id: string; name: string } | null>(null);
   const { demoMode } = app;
   const dashboardView = "new";
 
@@ -82,10 +82,6 @@ export default function HomePage() {
     setShowLeadSearch,
     showDeleteConfirm,
     setShowDeleteConfirm,
-    showImportModal,
-    setShowImportModal,
-    showCrmModal,
-    setShowCrmModal,
     handleLeadEdit,
     autoEditLeadId,
     autoEditLeadToken,
@@ -121,18 +117,14 @@ export default function HomePage() {
     setColumnMapping,
     importFileName,
     importError,
-    setImportError,
     importSuccess,
-    setImportSuccess,
     importing,
     crmConnection,
     crmLastRun,
     crmAction,
     crmError,
-    setCrmError,
     crmResult,
     crmBusy,
-    loadCrmStatus,
     startHubSpotOAuth,
     runHubSpotAction,
     getLeadStatusLabel,
@@ -168,7 +160,7 @@ export default function HomePage() {
       )
         return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const noModal = !showNotesModal && !showEmailModal && !showCallOutcomeModal;
+      const noModal = !showNotesModal && !showEmailModal && !showCallOutcomeModal && !historyLead;
 
       if (noModal && e.key === "ArrowDown") {
         e.preventDefault();
@@ -180,7 +172,12 @@ export default function HomePage() {
         navigatePrev();
         return;
       }
-      if (e.key === "Enter" && noModal && currentLead) {
+      if (e.key.toLowerCase() === "h" && noModal && currentLead && !demoMode) {
+        e.preventDefault();
+        setHistoryLead({ id: currentLead.id, name: currentLead.name });
+        return;
+      }
+      if (e.key === "Enter" && noModal && currentLead && !demoMode) {
         e.preventDefault();
         openLeadHistory(currentLead.id);
         return;
@@ -223,6 +220,7 @@ export default function HomePage() {
     showNotesModal,
     showEmailModal,
     showCallOutcomeModal,
+    historyLead,
     currentLead,
     openLeadHistory,
     promptLeadCall,
@@ -268,7 +266,7 @@ export default function HomePage() {
 
   // ── Login ──
   if (!session && !demoMode) {
-    const credentialInputClass = "w-full rounded-xl border border-[#393939] bg-[#282828] px-[1.0625rem] py-[0.85rem] text-[0.85rem]/[1.275rem] text-[#f5f5f5] outline-none transition-colors placeholder:text-[#a3a3a3] hover:border-[#595959] focus:border-[#e5e5e5] focus:ring-1 focus:ring-[#e5e5e5] sm:px-[1.275rem] sm:text-[0.95625rem]/[1.4875rem]";
+    const credentialInputClass = "w-full rounded-xl border border-[#393939] bg-[#282828] px-[1.0625rem] py-[0.85rem] text-[0.85rem]/[1.275rem] text-[#f5f5f5] outline-none transition-colors placeholder:text-[#a3a3a3] hover:border-[#595959] sm:px-[1.275rem] sm:text-[0.95625rem]/[1.4875rem]";
 
     return (
       <main className="relative flex min-h-dvh items-center justify-center bg-[#202020] px-6 pb-12 pt-24 text-[#f5f5f5] [color-scheme:dark] sm:px-10">
@@ -391,40 +389,6 @@ export default function HomePage() {
               <Plus className="w-3.5 h-3.5" />
               {creatingLead ? "Adding…" : "Add Lead"}
             </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => {
-                setShowCrmModal(true);
-                setCrmError("");
-                void loadCrmStatus();
-              }}
-              className="btn-premium px-3 py-1.5 rounded-xl text-white/90 text-xs font-semibold flex items-center gap-2"
-              style={{
-                background: "rgba(99,102,241,0.15)",
-                border: "1px solid rgba(99,102,241,0.25)",
-              }}
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Integrations
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => {
-                setShowImportModal(true);
-                setImportError("");
-                setImportSuccess("");
-              }}
-              className="btn-premium px-3 py-1.5 rounded-xl text-white/90 text-xs font-semibold flex items-center gap-2"
-              style={{
-                background: "rgba(16,185,129,0.12)",
-                border: "1px solid rgba(16,185,129,0.25)",
-              }}
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Import
-            </motion.button>
             <SettingsMenu />
           </div>
         </header>
@@ -447,8 +411,7 @@ export default function HomePage() {
               No leads yet
             </p>
             <p className="text-[var(--text-secondary)] text-sm mt-2 max-w-xs mx-auto">
-              Add leads manually, import from a file, or connect your CRM to get
-              started.
+              Add a lead, or open Account Settings to import leads or connect your CRM.
             </p>
             <div className="flex items-center gap-3 justify-center mt-6">
               <motion.button
@@ -464,28 +427,12 @@ export default function HomePage() {
                 <Plus className="w-4 h-4" />
                 {creatingLead ? "Adding…" : "Add Lead"}
               </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => {
-                  setShowCrmModal(true);
-                  setCrmError("");
-                  void loadCrmStatus();
-                }}
-                className="btn-premium inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white/80"
-                style={{
-                  background: "rgba(99,102,241,0.15)",
-                  border: "1px solid rgba(99,102,241,0.25)",
-                }}
-              >
-                <RefreshCw className="w-4 h-4" />
-                Connect CRM
-              </motion.button>
             </div>
           </motion.div>
         </main>
         <ImportModal />
         <CrmModal />
+        <ExportModal />
       </div>
     );
   }
@@ -495,6 +442,7 @@ export default function HomePage() {
       <>
         <NewDashboardView demoMode={demoMode} />
         <div className="new-dashboard-overlays">
+          {historyLead && <LeadHistoryDialog leadId={historyLead.id} leadName={historyLead.name} onClose={() => setHistoryLead(null)} />}
           <CallNoticeToast notice={callNotice} />
           {currentLead && (
             <>
@@ -542,6 +490,7 @@ export default function HomePage() {
     >
       {/* ── TOP BAR ── */}
       <StatsBar />
+      {historyLead && <LeadHistoryDialog leadId={historyLead.id} leadName={historyLead.name} onClose={() => setHistoryLead(null)} />}
 
       {/* ── MAIN ── */}
       <main className="flex-1 flex overflow-hidden min-h-0">

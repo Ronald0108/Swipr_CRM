@@ -1,3 +1,4 @@
+import { assertCrmOAuthWorkspaceAccess } from "../_shared/crm-workspace-access.ts";
 import { getCrmAdapter } from '../_shared/crm-adapter.ts';
 import {
   encryptToken,
@@ -25,6 +26,7 @@ Deno.serve(async (req) => {
 
     if (stateError || !oauthState) throw new Error('Invalid OAuth state.');
     if (new Date(oauthState.expires_at).getTime() < Date.now()) throw new Error('Expired OAuth state.');
+    await assertCrmOAuthWorkspaceAccess(supabase, oauthState.organization_id, oauthState.user_id);
 
     const adapter = getCrmAdapter('salesforce');
     const tokenData = await adapter.exchangeCodeForTokens(code, getSalesforceRedirectUri());

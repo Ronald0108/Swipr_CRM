@@ -1,29 +1,45 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, Crown, LogOut, Moon, Settings, Trash2, User, Webhook, CheckCircle } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Crown, Download, LogOut, Moon, RefreshCw, Trash2, Upload, User, Webhook, X, CheckCircle } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useApp } from '@/app/providers';
+import { TeamSettings } from './TeamSettings';
 
 type SettingsPanel = 'account' | 'upgrade' | null;
 
 export function SettingsMenu() {
-  const { deleteAllLeads, handleLogout, leads, session } = useApp();
+  const {
+    deleteAllLeads, handleLogout, leads, session,
+    setShowCrmModal, setCrmError, loadCrmStatus,
+    setShowImportModal, setImportError, setImportSuccess,
+  } = useApp();
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<SettingsPanel>(null);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [deletingAllLeads, setDeletingAllLeads] = useState(false);
   const [deleteAllError, setDeleteAllError] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const teamDialogRef = useRef<HTMLDialogElement>(null);
+  const panelTitleId = useId();
+  const teamTitleId = useId();
+  const isAccountPanel = panel === 'account';
 
   useEffect(() => {
     setPortalContainer(document.body);
   }, []);
+
+  useEffect(() => {
+    const dialog = teamDialogRef.current;
+    if (teamOpen && dialog && !dialog.open) dialog.showModal();
+  }, [teamOpen]);
 
   // Close menu on click outside
   useEffect(() => {
@@ -38,15 +54,42 @@ export function SettingsMenu() {
   const userEmail = session?.user?.email ?? '';
   const userInitial = userEmail ? userEmail[0].toUpperCase() : 'U';
 
+  const workspaceActions = [
+    {
+      label: 'Integrations',
+      Icon: RefreshCw,
+      open: () => {
+        setCrmError('');
+        setShowCrmModal(true);
+        void loadCrmStatus();
+      },
+    },
+    {
+      label: 'Import leads',
+      Icon: Upload,
+      open: () => {
+        setImportError('');
+        setImportSuccess('');
+        setShowImportModal(true);
+      },
+    },
+    {
+      label: 'Export leads',
+      Icon: Download,
+      open: () => window.dispatchEvent(new CustomEvent('openExportModal')),
+    },
+  ];
+
   return (
     <div className="dashboard-settings relative" ref={menuRef}>
       {/* Avatar Button */}
       <button
+        ref={settingsButtonRef}
         type="button"
         aria-label="Settings"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="h-8 w-8 rounded-full border border-[#d7d4ca] dark:border-neutral-800 bg-white dark:bg-black text-[#6d28d9] dark:text-white flex items-center justify-center transition-all hover:ring-2 hover:ring-[#6d28d9]/20"
+        className="h-8 w-8 rounded-full border border-[#d7d4ca] dark:border-neutral-800 bg-white dark:bg-black text-neutral-700 dark:text-white flex items-center justify-center transition-all hover:ring-2 hover:ring-neutral-500/20"
         style={{
           boxShadow: '0 2px 8px rgba(54,50,38,0.12)',
         }}
@@ -86,13 +129,14 @@ export function SettingsMenu() {
               Account Settings
             </button>
 
-            <a
-              href="/dashboard/settings/team"
+            <button
+              type="button"
+              onClick={() => { setTeamOpen(true); setOpen(false); }}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] dark:text-white transition-colors hover:bg-[#f5f4ee] dark:hover:bg-neutral-900"
             >
               <Webhook className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
               Team Settings
-            </a>
+            </button>
 
             <button
               type="button"
@@ -103,7 +147,7 @@ export function SettingsMenu() {
             >
               <Moon aria-hidden="true" className="h-3.5 w-3.5 text-[var(--text-tertiary)]" />
               Dark mode
-              <span aria-hidden="true" className={`ml-auto flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${isDark ? 'bg-violet-600' : 'bg-neutral-400'}`}>
+              <span aria-hidden="true" className={`ml-auto flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${isDark ? 'bg-neutral-600' : 'bg-neutral-400'}`}>
                 <span className={`size-3 rounded-full bg-white transition-transform ${isDark ? 'translate-x-3' : ''}`} />
               </span>
             </button>
@@ -131,6 +175,41 @@ export function SettingsMenu() {
         )}
       </AnimatePresence>
 
+      {teamOpen && (
+        <dialog
+          ref={teamDialogRef}
+          aria-labelledby={teamTitleId}
+          onClose={() => {
+            setTeamOpen(false);
+            settingsButtonRef.current?.focus();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) teamDialogRef.current?.close();
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-3xl border border-neutral-800 bg-neutral-950 p-0 text-white shadow-2xl backdrop:bg-black/60"
+        >
+          <div className="flex max-h-[85dvh] flex-col">
+            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-neutral-800 px-4 py-4 sm:px-6">
+              <div>
+                <h2 id={teamTitleId} className="text-lg font-semibold">Contact support</h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Close contact support"
+                onClick={() => teamDialogRef.current?.close()}
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-neutral-300 hover:bg-neutral-800"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </header>
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
+              <TeamSettings embedded />
+            </div>
+          </div>
+        </dialog>
+      )}
+
       {/* Settings Panel Modal */}
       {portalContainer && createPortal(<AnimatePresence>
         {panel && (
@@ -143,81 +222,120 @@ export function SettingsMenu() {
             onClick={() => setPanel(null)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={panelTitleId}
               initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               onClick={(event) => event.stopPropagation()}
-              className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl p-6"
-              style={{
+              className={`max-h-full w-full rounded-3xl ${isAccountPanel
+                ? 'flex max-w-3xl flex-col overflow-hidden border border-stone-200 bg-[#fcfaf6] text-stone-900 shadow-2xl [&_:focus-visible]:outline-stone-500 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100'
+                : 'max-w-md overflow-y-auto p-6'}`}
+              style={isAccountPanel ? undefined : {
                 background: 'var(--panel-bg)',
                 border: '1px solid var(--glass-border)',
                 boxShadow: 'var(--shadow-modal)',
                 backdropFilter: 'blur(40px)',
               }}
             >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[var(--text-tertiary)] text-[10px] font-bold uppercase tracking-[0.15em]">
-                    Settings
-                  </p>
-                  <h2 className="mt-1.5 text-xl font-bold text-[var(--text-primary)] tracking-tight">
-                    {panel === 'account' ? 'Account Settings' : 'Upgrade Plan'}
-                  </h2>
-                </div>
+              <div className={`flex shrink-0 items-center justify-between gap-4 ${isAccountPanel
+                ? 'border-b border-stone-200 px-4 py-4 sm:px-6 dark:border-stone-800'
+                : ''}`}>
+                {isAccountPanel ? (
+                  <div className="flex items-center gap-3">
+                    <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-900/15 bg-amber-100/70 text-amber-900 dark:border-amber-200/20 dark:bg-amber-200/10 dark:text-amber-200">
+                      <User aria-hidden="true" className="h-5 w-5" />
+                    </div>
+                    <h2 id={panelTitleId} className="text-lg font-semibold tracking-tight">Account Settings</h2>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-[var(--text-tertiary)] text-[10px] font-bold uppercase tracking-[0.15em]">Settings</p>
+                    <h2 id={panelTitleId} className="mt-1.5 text-xl font-bold text-[var(--text-primary)] tracking-tight">Upgrade Plan</h2>
+                  </div>
+                )}
                 <button
                   type="button"
+                  aria-label={isAccountPanel ? 'Close Account Settings' : 'Close Upgrade Plan'}
                   onClick={() => setPanel(null)}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--input-bg)]"
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors ${isAccountPanel
+                    ? 'text-stone-600 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-800'
+                    : 'text-[var(--text-tertiary)] hover:bg-[var(--input-bg)]'}`}
                 >
-                  <span className="text-[var(--text-tertiary)] text-xs font-semibold">✕</span>
+                  <X aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
 
-              {panel === 'account' ? (
-                <div className="mt-6 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">Display Name</label>
-                    <input type="text" defaultValue="John Doe" className="w-full bg-[var(--input-bg)] border border-[var(--border-default)] text-[var(--text-primary)] text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mb-2">Email Address</label>
-                    <input type="email" defaultValue={userEmail} disabled className="w-full bg-[var(--input-bg)] border border-[var(--border-default)] text-[var(--text-tertiary)] text-sm rounded-xl px-4 py-2.5 cursor-not-allowed" />
-                  </div>
-                  <div className="pt-4 border-t border-[var(--border-subtle)] flex justify-end">
-                    <button onClick={() => setPanel(null)} className="btn-premium px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-md transition-all hover:scale-105 active:scale-95" style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}>
+              {isAccountPanel ? (
+                <div className="grid min-h-0 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-6">
+                  <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+                    <h3 className="text-sm font-semibold">Profile</h3>
+                    <label className="space-y-1.5 text-sm font-medium text-stone-700 dark:text-stone-200">
+                      <span className="block">Display Name</span>
+                      <input type="text" defaultValue="John Doe" className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100" />
+                    </label>
+                    <label className="space-y-1.5 text-sm font-medium text-stone-700 dark:text-stone-200">
+                      <span className="block">Email Address</span>
+                      <input type="email" defaultValue={userEmail} disabled className="w-full cursor-not-allowed rounded-xl border border-stone-200 bg-stone-100 px-3 py-2 text-sm text-stone-600 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-400" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setPanel(null)}
+                      className="self-end rounded-xl bg-stone-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-stone-700 dark:bg-stone-200 dark:text-stone-900 dark:hover:bg-white"
+                    >
                       Save Changes
                     </button>
-                  </div>
+                  </section>
 
-                  <div className="border-t border-rose-500/20 pt-5">
+                  <section className="min-w-0 space-y-3 rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+                    <h3 className="text-sm font-semibold">Workspace tools</h3>
+                    {workspaceActions.map(({ label, Icon, open: openAction }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          setPanel(null);
+                          openAction();
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-3 text-left text-sm font-medium text-stone-800 transition-colors hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100 dark:hover:bg-stone-800"
+                      >
+                        <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-stone-500 dark:text-stone-400" />
+                        <span className="flex-1">{label}</span>
+                        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-stone-500 dark:text-stone-400" />
+                      </button>
+                    ))}
+                  </section>
+
+                  <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-900/15 bg-white p-4 sm:col-span-2 dark:border-rose-500/20 dark:bg-stone-900">
                     <div className="flex items-start gap-3">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-rose-400" />
+                      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-rose-700 dark:text-rose-400" />
                       <div>
-                        <h3 className="text-sm font-bold text-[var(--text-primary)]">Delete all leads</h3>
-                        <p className="mt-1 text-xs leading-relaxed text-[var(--text-tertiary)]">
+                        <h3 className="text-sm font-semibold">Delete all leads</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
                           Permanently remove all {leads.length} leads from the active account. This cannot be undone.
                         </p>
+                        {deleteAllError && <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{deleteAllError}</p>}
                       </div>
                     </div>
-                    {deleteAllError && <p className="mt-3 text-xs text-rose-400">{deleteAllError}</p>}
                     <button
                       type="button"
                       onClick={() => { setDeleteAllError(''); setShowDeleteAllConfirm(true); }}
                       disabled={deletingAllLeads || leads.length === 0}
-                      className="mt-4 inline-flex items-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-300 transition-colors hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-2 rounded-xl border border-rose-700/25 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       Delete all leads
                     </button>
-                  </div>
+                  </section>
                 </div>
               ) : (
                 <div className="mt-6 space-y-4">
                   <div className="rounded-2xl p-5" style={{ background: 'var(--input-bg)', border: '1px solid var(--border-default)' }}>
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-[var(--text-primary)] font-bold text-lg">Pro Tier</span>
-                      <span className="text-indigo-500 font-black text-xl">$49<span className="text-[var(--text-tertiary)] text-sm font-semibold">/mo</span></span>
+                      <span className="text-neutral-500 font-black text-xl">$49<span className="text-[var(--text-tertiary)] text-sm font-semibold">/mo</span></span>
                     </div>
                     <ul className="space-y-3 mb-6">
                       {['Unlimited Lead Storage', 'Advanced CRM Integrations', 'Custom AI Scoring', 'Priority Support'].map(feat => (
@@ -227,7 +345,7 @@ export function SettingsMenu() {
                         </li>
                       ))}
                     </ul>
-                    <button className="w-full btn-premium py-3 rounded-xl text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]" style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}>
+                    <button className="w-full btn-premium py-3 rounded-xl text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]" style={{ background: '#404040' }}>
                       Subscribe via Stripe
                     </button>
                   </div>

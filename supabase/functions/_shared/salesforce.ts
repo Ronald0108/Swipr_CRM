@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.99.2';
+import { crmFieldValue } from './crm-field-value.ts';
 import {
   CrmAdapter,
   CrmProvider,
@@ -278,17 +279,19 @@ export async function pushSalesforceContacts(
         .eq('lead_id', lead.id)
         .maybeSingle();
 
-      const accountId = lead.company ? await getOrCreateAccount(accessToken, instanceUrl, lead.company) : null;
-      const { firstname, lastname } = splitName(lead.name || '');
+      const company = crmFieldValue(lead.company, 'Insert Company');
+      const accountId = company ? await getOrCreateAccount(accessToken, instanceUrl, company) : null;
+      const name = crmFieldValue(lead.name, 'Lead Name');
+      const { firstname, lastname } = splitName(name);
 
-      const contactPayload: Record<string, any> = {
+      const contactPayload = Object.fromEntries(Object.entries({
         FirstName: firstname,
-        LastName: lastname,
-        Email: lead.email || '',
-        Phone: lead.phone || '',
-        Title: lead.title || '',
-        Description: lead.notes || '',
-      };
+        LastName: name || !link?.external_contact_id ? lastname : '',
+        Email: crmFieldValue(lead.email),
+        Phone: crmFieldValue(lead.phone),
+        Title: crmFieldValue(lead.title, 'Position'),
+        Description: crmFieldValue(lead.notes),
+      }).filter(([, value]) => value));
       if (accountId) {
         contactPayload.AccountId = accountId;
       }
@@ -296,6 +299,10 @@ export async function pushSalesforceContacts(
       let externalId = link?.external_contact_id;
 
       if (externalId) {
+        if (Object.keys(contactPayload).length === 0) {
+          result.skipped += 1;
+          continue;
+        }
         const patchRes = await fetch(`${instanceUrl}/services/data/v60.0/sobjects/Contact/${externalId}`, {
           method: 'PATCH',
           headers: {

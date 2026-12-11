@@ -1,3 +1,4 @@
+import { assertCrmWorkspaceAccess, CrmWorkspaceAccessError } from "../_shared/crm-workspace-access.ts";
 import {
   createSyncRun,
   finishSyncRun,
@@ -21,11 +22,10 @@ Deno.serve(async (req) => {
     const organizationId = body.organizationId;
     if (!organizationId) throw new Error('Missing organizationId');
 
-    const { supabase, user } = await getAuthenticatedUser(req);
+    const { supabase, user, authorization } = await getAuthenticatedUser(req);
     
     // Verify user has access to organization
-    const { data: member } = await supabase.from('organization_members').select('id').eq('organization_id', organizationId).eq('user_id', user.id).maybeSingle();
-    if (!member) throw new Error('Unauthorized for this organization.');
+    await assertCrmWorkspaceAccess(authorization, organizationId);
 
     const connection = await getActiveConnection(organizationId);
     
@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
     await finishSyncRun(runId, result);
     return jsonResponse({ result });
   } catch (error) {
+    if (error instanceof CrmWorkspaceAccessError) return jsonResponse({ error: error.message }, error.status);
     result.failed += 1;
     result.errors.push(error instanceof Error ? error.message : 'Salesforce export failed.');
     if (runId) await finishSyncRun(runId, result, 'error');
