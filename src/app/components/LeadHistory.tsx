@@ -7,11 +7,13 @@ import { LeadActivityRow } from './LeadActivityRow';
 
 export function LeadHistory({ leadId }: { leadId: string }) {
   const {
-    activeOrganization, session, detailActivityFilter, setDetailActivityFilter,
+    demoMode, activeOrganization, session, detailActivityFilter, setDetailActivityFilter,
     leadActivityItems, refreshLeadActivities,
   } = useApp();
 
   const visibleActivities = leadActivityItems.filter((item) =>
+    (!demoMode || detailActivityFilter !== 'calls' || item.action === 'call') &&
+    (!demoMode || detailActivityFilter !== 'statuses' || ['connected', 'next', 'voicemail', 'lost'].includes(item.action)) &&
     item.leadId === leadId && (detailActivityFilter !== 'emails' || item.action === 'email'),
   );
 

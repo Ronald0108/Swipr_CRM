@@ -19,8 +19,8 @@ interface Draft {
   body: string;
 }
 
-function readBrowserDraft(key: string): Draft | null {
-  const raw = window.localStorage.getItem(key);
+function readBrowserDraft(key: string, storage: Storage): Draft | null {
+  const raw = storage.getItem(key);
   if (!raw) return null;
   let draft: unknown;
   try {
@@ -137,7 +137,7 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
           if (error) throw new Error(error.message);
           draft = data;
         }
-        draft ??= readBrowserDraft(draftStorageKey);
+        draft ??= readBrowserDraft(draftStorageKey, demoMode ? sessionStorage : localStorage);
         if (!active || !draft) return;
         setTemplate(draft.template);
         setSubject(draft.subject);
@@ -170,7 +170,7 @@ function EmailDraftEditor({ lead, userId, demoMode, onClose }: {
     const draft = { template, subject, body };
     try {
       if (demoMode) {
-        window.localStorage.setItem(draftStorageKey, JSON.stringify(draft));
+        window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft));
       } else {
         if (!userId) throw new Error('Sign in to save drafts.');
         const { error } = await supabase.from('lead_email_drafts')

@@ -12,7 +12,7 @@ type SettingsPanel = 'account' | 'upgrade' | null;
 
 export function SettingsMenu() {
   const {
-    deleteAllLeads, handleLogout, leads, session,
+    deleteAllLeads, handleLogout, leads, session, demoMode,
     setShowCrmModal, setCrmError, loadCrmStatus,
     setShowImportModal, setImportError, setImportSuccess,
   } = useApp();
@@ -51,7 +51,7 @@ export function SettingsMenu() {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const userEmail = session?.user?.email ?? '';
+  const userEmail = demoMode ? 'practice@example.com' : session?.user?.email ?? '';
   const userInitial = userEmail ? userEmail[0].toUpperCase() : 'U';
 
   const workspaceActions = [
@@ -122,6 +122,7 @@ export function SettingsMenu() {
 
             <button
               type="button"
+              data-guide="account"
               onClick={() => { setPanel('account'); setOpen(false); }}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] dark:text-white transition-colors hover:bg-[#f5f4ee] dark:hover:bg-neutral-900"
             >
@@ -131,6 +132,7 @@ export function SettingsMenu() {
 
             <button
               type="button"
+              disabled={demoMode}
               onClick={() => { setTeamOpen(true); setOpen(false); }}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-[#5f5d54] dark:text-white transition-colors hover:bg-[#f5f4ee] dark:hover:bg-neutral-900"
             >
@@ -165,11 +167,11 @@ export function SettingsMenu() {
 
             <button
               type="button"
-              onClick={() => void handleLogout()}
+              onClick={() => demoMode ? window.location.assign('/') : void handleLogout()}
               className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs text-rose-300/70 transition-colors hover:bg-rose-500/[0.08]"
             >
               <LogOut className="h-3.5 w-3.5 text-rose-400/60" />
-              Sign Out
+              {demoMode ? 'Exit demo' : 'Sign Out'}
             </button>
           </motion.div>
         )}
@@ -294,6 +296,7 @@ export function SettingsMenu() {
                     {workspaceActions.map(({ label, Icon, open: openAction }) => (
                       <button
                         key={label}
+                        data-guide={label === 'Integrations' ? 'integrations' : undefined}
                         type="button"
                         onClick={() => {
                           setPanel(null);

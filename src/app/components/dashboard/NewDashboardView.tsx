@@ -6,18 +6,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Clock3,
-  Download,
   History,
   Mail,
-  MapPin,
   MessageSquareText,
   Phone,
   Plus,
-  RefreshCw,
   Search,
   SkipForward,
-  Upload,
   Voicemail,
   X,
 } from 'lucide-react';
@@ -25,10 +20,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/app/providers';
 import type { Lead } from '@/app/data/leads';
 import type { SwipeAction } from '@/app/components/LeadCard';
+import { LeadCardHero } from './LeadCardHero';
 import { SettingsMenu } from './SettingsMenu';
 import { KeyboardLegend } from './KeyboardLegend';
-import { DemoKeyboard } from './DemoKeyboard';
-import Link from 'next/link';
 
 type EditableLeadField = 'name' | 'company' | 'title' | 'phone' | 'email' | 'location' | 'notes';
 
@@ -88,6 +82,8 @@ function InlineEdit({
 
     return (
       <input
+        data-guide={field}
+        aria-label={field === 'title' ? 'Position' : undefined}
         autoFocus
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -98,7 +94,10 @@ function InlineEdit({
             setDraft(value);
             setEditing(false);
           }
-          if (event.key === 'Enter') commit();
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            commit();
+          }
         }}
         className={`${sharedClassName} ${className}`}
       />
@@ -113,6 +112,7 @@ function InlineEdit({
         setEditing(true);
       }}
       className={`rounded-md text-left transition-colors hover:bg-black/5 dark:hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+      data-guide={field}
       title="Click to edit"
     >
       {value || emptyLabel}
@@ -160,7 +160,8 @@ const STATUS_ACTIONS: Array<{
   { action: 'lost', label: 'Lost', icon: <X className="h-4 w-4" />, tone: 'bg-[#e5e5e5] dark:bg-neutral-900 text-[#404040] dark:text-white' },
 ];
 
-export function NewDashboardView({ demoMode }: {
+export function NewDashboardView({ demoMode, onPracticeHistory }: {
+  onPracticeHistory?: () => void;
   demoMode: boolean;
 }) {
   const reducedMotion = useReducedMotion();
@@ -182,11 +183,8 @@ export function NewDashboardView({ demoMode }: {
     promptLeadCall,
     promptLeadEmail,
     setShowNotesModal,
-    setShowCrmModal,
+    setShowCrmModal, setReviewAction, crmConnection,
     setCrmError,
-    setShowImportModal,
-    setImportError,
-    setImportSuccess,
     openLeadHistory,
     triggerSwipeAction,
     navigatePrev,
@@ -197,7 +195,6 @@ export function NewDashboardView({ demoMode }: {
     jumpToLeadSearch,
     leadSearchMatchCount,
     getLeadStatusLabel,
-    crmConnection,
   } = useApp();
 
   const [navigation, setNavigation] = useState({ index: currentIndex, direction: 1 });
@@ -207,17 +204,8 @@ export function NewDashboardView({ demoMode }: {
 
   const openIntegrations = () => {
     setShowCrmModal(true);
+    if (crmConnection?.status === 'active') setReviewAction('export');
     setCrmError('');
-  };
-
-  const openImport = () => {
-    setShowImportModal(true);
-    setImportError('');
-    setImportSuccess('');
-  };
-
-  const openExport = () => {
-    window.dispatchEvent(new CustomEvent('openExportModal'));
   };
 
   const runStatusAction = (action: SwipeAction) => {
@@ -229,18 +217,13 @@ export function NewDashboardView({ demoMode }: {
   if (isDone || !currentLead) {
     return (
       <div className="new-dashboard min-h-screen">
-        {demoMode && <DemoKeyboard />}
         <NewDashboardHeader
-          demoMode={demoMode}
           searchValue={leadSearchQuery}
           matchCount={leadSearchMatchCount}
           onSearchChange={setLeadSearchQuery}
           onSearchSubmit={() => jumpToLeadSearch(1)}
           onCreate={() => void handleCreateLead()}
           creating={creatingLead}
-          onImport={openImport}
-          onExport={openExport}
-          onIntegrations={openIntegrations}
         />
         <main className="grid min-h-[calc(100vh-76px)] place-items-center px-6 py-16">
           <motion.div
@@ -257,15 +240,14 @@ export function NewDashboardView({ demoMode }: {
               {statsCount.connected} connected · {statsCount.voicemail} voicemails · {statsCount.lost} lost
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              {!demoMode && (
-                <button
-                  type="button"
-                  onClick={openIntegrations}
-                  className="rounded-2xl bg-neutral-200 px-4 py-3 text-sm font-bold text-neutral-900 transition-colors hover:bg-neutral-300 dark:bg-neutral-800 dark:text-white dark:hover:bg-neutral-700"
-                >
-                  Update CRM
-                </button>
-              )}
+              <button
+                data-guide="update"
+                type="button"
+                onClick={openIntegrations}
+                className="rounded-2xl bg-neutral-200 px-4 py-3 text-sm font-bold text-neutral-900 transition-colors hover:bg-neutral-300 dark:bg-neutral-800 dark:text-white dark:hover:bg-neutral-700"
+              >
+                Update CRM
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -296,18 +278,13 @@ export function NewDashboardView({ demoMode }: {
 
   return (
     <div className="new-dashboard min-h-screen text-[#25271f] dark:text-white">
-      {demoMode && <DemoKeyboard />}
       <NewDashboardHeader
-        demoMode={demoMode}
         searchValue={leadSearchQuery}
         matchCount={leadSearchMatchCount}
         onSearchChange={setLeadSearchQuery}
         onSearchSubmit={() => jumpToLeadSearch(1)}
         onCreate={() => void handleCreateLead()}
         creating={creatingLead}
-        onImport={openImport}
-        onExport={openExport}
-        onIntegrations={openIntegrations}
       />
       <KeyboardLegend orientation="vertical" variant="new" />
 
@@ -345,54 +322,38 @@ export function NewDashboardView({ demoMode }: {
           transition={{ duration: reducedMotion ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="overflow-hidden rounded-[30px] border border-[#d8d6cb] dark:border-neutral-700 bg-white dark:bg-neutral-800 shadow-[0_22px_70px_rgba(58,52,40,0.11)]"
         >
-          <section className="new-dashboard-hero relative min-h-[310px] overflow-hidden p-6 sm:min-h-[370px] sm:p-8">
-            <div className="new-dashboard-contours absolute inset-0 opacity-60" />
-            <div className="relative z-10 flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3 text-white">
-                <div className="grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-white/15 dark:bg-black text-sm font-black backdrop-blur-md">
-                  {initials}
-                </div>
-                <div>
-                  <InlineEdit
+          <LeadCardHero
+            initials={initials}
+            source={currentLead.source || 'Swipr lead'}
+            status={statusLabel === 'None' ? 'Ready to contact' : statusLabel}
+            location={currentLead.location}
+            timezone={currentLead.timezone}
+            callAttempts={currentLead.callAttempts}
+            name={<InlineEdit
                     value={currentLead.name}
                     field="name"
                     lead={currentLead}
                     onSave={handleLeadEdit}
                     emptyLabel="Lead Name"
                     className="block text-sm font-bold text-white hover:bg-white/10 dark:hover:bg-black"
-                  />
-                  <p className="mt-0.5 text-xs text-white/75">{currentLead.source || (demoMode ? 'Swipr lead' : 'Swipr lead')}</p>
-                </div>
-              </div>
-              <span className="rounded-full border border-white/20 bg-neutral-800 px-4 py-2 text-xs font-bold text-white">
-                {statusLabel === 'None' ? 'Ready to contact' : statusLabel}
-              </span>
-            </div>
-
-            <div className="absolute inset-x-6 bottom-7 z-10 max-w-[760px] text-white sm:inset-x-8 sm:bottom-9">
-              <InlineEdit
+                  />}
+            company={<InlineEdit
                 value={currentLead.company}
                 field="company"
                 lead={currentLead}
                 onSave={handleLeadEdit}
                 emptyLabel="Insert Company"
                 className="block max-w-full text-4xl font-bold leading-[1.02] tracking-[-0.05em] text-white hover:bg-white/10 dark:hover:bg-black sm:text-5xl"
-              />
-              <InlineEdit
+              />}
+            position={<InlineEdit
                 value={currentLead.title}
                 field="title"
                 lead={currentLead}
                 onSave={handleLeadEdit}
                 emptyLabel="Position"
                 className="mt-3 block text-base font-medium text-white/82 hover:bg-white/10 dark:hover:bg-black sm:text-lg"
-              />
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-white/75 sm:text-sm">
-                <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{currentLead.location || 'Location unknown'}</span>
-                <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4" />{currentLead.timezone || 'Timezone unknown'}</span>
-                <span>{currentLead.callAttempts} call attempt{currentLead.callAttempts === 1 ? '' : 's'}</span>
-              </div>
-            </div>
-          </section>
+              />}
+          />
 
           <section className="grid gap-0 lg:grid-cols-[1fr_360px]">
             <div className="border-b border-[#e3e0d6] dark:border-neutral-800 p-6 lg:border-b-0 lg:border-r sm:p-8">
@@ -447,7 +408,7 @@ export function NewDashboardView({ demoMode }: {
                   <IconAction label="Call" icon={<Phone className="h-4 w-4" />} onClick={() => promptLeadCall(currentLead, { demoMode })} />
                   <IconAction label="Email" icon={<Mail className="h-4 w-4" />} onClick={() => promptLeadEmail(currentLead)} />
                   <IconAction label="Notes" icon={<MessageSquareText className="h-4 w-4" />} onClick={() => setShowNotesModal(true)} />
-                  {!demoMode && <IconAction label="History" icon={<History className="h-4 w-4" />} onClick={() => openLeadHistory(currentLead.id)} />}
+                  <IconAction label="History" icon={<History className="h-4 w-4" />} onClick={onPracticeHistory ?? (() => openLeadHistory(currentLead.id))} />
                 </div>
               </div>
               <div className="mt-5 border-t border-[#e5e2d8] dark:border-neutral-800 pt-5">
@@ -456,7 +417,7 @@ export function NewDashboardView({ demoMode }: {
                   {STATUS_ACTIONS.map((item) => (
                     <button
                       type="button"
-                      key={item.action}
+                      data-guide={item.action} key={item.action}
                       onClick={() => runStatusAction(item.action)}
                       className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 ${item.tone}`}
                     >
@@ -472,7 +433,7 @@ export function NewDashboardView({ demoMode }: {
           <footer className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4 border-t border-[#e5e2d8] px-5 py-4 dark:border-neutral-800 sm:grid-cols-[1fr_minmax(0,13rem)_1fr] sm:gap-x-4 sm:px-8">
             <button
               type="button"
-              onClick={navigatePrev}
+              data-guide="previous" onClick={navigatePrev}
               disabled={currentIndex === 0}
               className="inline-flex items-center gap-2 justify-self-start rounded-full px-3 py-2 text-xs font-bold text-[#6d6b5f] dark:text-white transition-colors hover:bg-[#f3f1e9] dark:hover:bg-neutral-900 disabled:opacity-30"
             >
@@ -487,7 +448,7 @@ export function NewDashboardView({ demoMode }: {
             </div>
             <button
               type="button"
-              onClick={navigateNext}
+              data-guide="forward" onClick={navigateNext}
               disabled={!nextLead}
               className="group inline-flex min-w-0 items-center gap-2 justify-self-end rounded-xl text-xs font-bold text-[#6d6b5f] dark:text-white disabled:opacity-30"
             >
@@ -518,27 +479,19 @@ export function NewDashboardView({ demoMode }: {
 }
 
 function NewDashboardHeader({
-  demoMode,
   searchValue,
   matchCount,
   onSearchChange,
   onSearchSubmit,
   onCreate,
   creating,
-  onImport,
-  onExport,
-  onIntegrations,
 }: {
-  demoMode: boolean;
   searchValue: string;
   matchCount: number;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
   onCreate: () => void;
   creating: boolean;
-  onImport: () => void;
-  onExport: () => void;
-  onIntegrations: () => void;
 }) {
   return (
     <motion.header
@@ -546,8 +499,8 @@ function NewDashboardHeader({
     >
       <div className="mx-auto flex h-[76px] max-w-[1500px] items-center gap-3 px-4 sm:px-6">
         <div className="flex flex-none items-center gap-2.5">
-          <img src="/images/logo_transparent.png" alt={demoMode ? 'Swipr' : 'Swipr'} className="h-9 w-9 rounded-full object-cover" />
-          <span className="hidden text-lg font-black tracking-[-0.04em] text-[#1e211b] dark:text-white sm:block">{demoMode ? 'Swipr' : 'Swipr'}</span>
+          <img src="/images/logo_transparent.png" alt="Swipr" className="h-9 w-9 rounded-full object-cover" />
+          <span className="hidden text-lg font-black tracking-[-0.04em] text-[#1e211b] dark:text-white sm:block">Swipr</span>
         </div>
 
         <div className="relative ml-1 min-w-0 flex-1 sm:ml-5 sm:max-w-md">
@@ -566,22 +519,7 @@ function NewDashboardHeader({
           )}
         </div>
 
-        {demoMode && (
-          <nav className="ml-auto hidden items-center gap-1 lg:flex">
-              <button type="button" onClick={onIntegrations} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#5f5d54] dark:text-white hover:bg-[#e5e5e5] dark:hover:bg-neutral-900">
-                Integrations
-              </button>
-              <button type="button" onClick={onImport} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#5f5d54] dark:text-white hover:bg-[#e5e5e5] dark:hover:bg-neutral-900">
-                Import
-              </button>
-              <button type="button" onClick={onExport} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#5f5d54] dark:text-white hover:bg-[#e5e5e5] dark:hover:bg-neutral-900">
-                Export
-              </button>
-          </nav>
-        )}
-
-        <div className={`ml-auto flex items-center gap-2 ${demoMode ? 'lg:ml-3' : ''}`}>
-          {demoMode && <Link href="/" className="rounded-2xl bg-neutral-700 px-4 py-3 text-sm font-bold text-white">Exit demo</Link>}
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={onCreate}
@@ -592,24 +530,10 @@ function NewDashboardHeader({
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">{creating ? 'Adding…' : 'New lead'}</span>
           </button>
-          {!demoMode && <SettingsMenu />}
+          <SettingsMenu />
         </div>
       </div>
 
-      {demoMode && (
-        <div className="flex items-center justify-center gap-1 border-t border-[#e7e4db] dark:border-neutral-800 px-3 py-2 lg:hidden">
-          <span className="rounded-xl bg-[#e5e5e5] dark:bg-neutral-900 px-3 py-2 text-xs font-bold text-[#404040] dark:text-white">Leads</span>
-          <button type="button" onClick={onIntegrations} className="grid h-9 w-9 place-items-center rounded-xl text-[#666457] dark:text-white hover:bg-white dark:hover:bg-black" aria-label="Open integrations">
-            <RefreshCw className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={onImport} className="grid h-9 w-9 place-items-center rounded-xl text-[#666457] dark:text-white hover:bg-white dark:hover:bg-black" aria-label="Import leads">
-            <Upload className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={onExport} className="grid h-9 w-9 place-items-center rounded-xl text-[#666457] dark:text-white hover:bg-white dark:hover:bg-black" aria-label="Export leads">
-            <Download className="h-4 w-4" />
-          </button>
-        </div>
-      )}
     </motion.header>
   );
 }

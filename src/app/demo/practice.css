@@ -1,0 +1,98 @@
+body:has(.practice-dashboard) {
+  background: #111;
+}
+body:has(.practice-dashboard) :is(.practice-dashboard > div:not(.practice-guide, .practice-frame), .dashboard-settings, dialog) {
+  filter: grayscale(1);
+}
+.practice-dashboard .new-dashboard-overlays {
+  filter: none !important;
+}
+.practice-dashboard .new-dashboard-overlays > div,
+.practice-dashboard .integrations-dialog {
+  filter: grayscale(1);
+}
+.practice-intro, .practice-guide, .practice-tools, .practice-hint {
+  background: #191919;
+  color: #fafafa;
+  border: 1px solid #555;
+  font-family: "Avenir Next", sans-serif;
+  line-height: 1.45;
+  font-size: 14px;
+  border-radius: 16px;
+}
+.practice-intro {
+  width: min(460px, 92vw);
+  margin: auto;
+  padding: clamp(20px, 5vw, 32px);
+}
+.practice-intro::backdrop {
+  background: rgb(0 0 0 / 60%);
+  backdrop-filter: blur(5px);
+}
+.practice-intro h1 {
+  font-size: clamp(26px, 5vw, 32px);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+  margin: 12px 0;
+  font-weight: 750;
+}
+.practice-intro p, .practice-intro small, .practice-guide strong {
+  color: #ccc;
+}
+.practice-actions, .practice-intro dl > div, .practice-tools, .practice-guide > div, .practice-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.practice-intro dl > div {
+  padding: 8px 0;
+  border-bottom: 1px solid #383838;
+}
+.practice-actions {
+  margin-top: 24px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.practice-actions button {
+  background: #353535;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.practice-actions button:first-child {
+  background: #eee;
+  color: #111;
+}
+.practice-actions a { width: 100%; font-size: 13px; color: #ccc; }
+.practice-guide, .practice-frame, .practice-tools {
+  position: fixed;
+  z-index: 1100;
+}
+.practice-frame {
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px #ccc, 0 0 0 200vmax rgb(0 0 0 / 23%);
+}
+.practice-guide {
+  width: min(300px, calc(100vw - 24px));
+  padding: 14px 16px;
+  box-shadow: 0 10px 36px #0003;
+}
+.practice-guide > div { font-size: 12px; margin-bottom: 5px; }
+.practice-hint { padding: 12px; margin: 8px 12px; font-size: 13px; }
+.practice-guide button, .practice-hint button, .practice-tools button {
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.practice-tools { bottom: 12px; right: 12px; padding: 10px 15px; font-size: 12px; }
+.practice-dashboard [role="dialog"] button:disabled { opacity: .38; }
+@media (max-width: 1319px) {
+  .practice-dashboard .new-dashboard > .fixed.z-30 { display: none; }
+}
+@media (max-width: 440px) {
+  .practice-dashboard article button[aria-label] { min-width: 0; padding-inline: 2px; }
+  .practice-dashboard [role="dialog"] button kbd, .practice-dashboard [role="dialog"] p:has(kbd) { display: none; }
+  .practice-dashboard [role="dialog"] button { padding-inline: 9px; }
+}

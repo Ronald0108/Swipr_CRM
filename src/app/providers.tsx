@@ -20,7 +20,7 @@ type AppContextType = ReturnType<typeof useAuth> &
   ReturnType<typeof useCrm> &
   ReturnType<typeof useImport>;
 
-const AppContext = createContext<AppContextType | null>(null);
+export const AppContext = createContext<AppContextType | null>(null);
 
 export function useApp() {
   const ctx = useContext(AppContext);

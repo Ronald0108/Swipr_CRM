@@ -6,6 +6,7 @@ import {
   finishSyncRun,
   getActiveConnection,
   getAuthenticatedUser,
+  getHubSpotIdentity,
   hubspotContactToLeadPayload,
   jsonResponse,
   optionsResponse,
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
 
     const connection = await getActiveConnection(organizationId);
     const syncRun = await createSyncRun(user.id, organizationId, connection.id, 'import');
-    runId = syncRun.id;
+    runId = String(syncRun.id);
 
     const accessToken = await refreshHubSpotToken(connection.id);
     const propertyNames = await fetchHubSpotContactPropertyNames(accessToken);
@@ -38,6 +39,8 @@ Deno.serve(async (req) => {
 
     const portalId = String(connection.portal_id ?? '');
     if (!portalId) throw new Error('Reconnect HubSpot to verify the linked account.');
+    const identity = await getHubSpotIdentity(accessToken);
+    if (String(identity.hub_id ?? identity.hubId) !== portalId) throw new Error('HubSpot account changed.');
     const importedLeadIds = new Set<string>();
     for (const contact of contacts) {
       try {
@@ -48,7 +51,7 @@ Deno.serve(async (req) => {
           .eq('organization_id', organizationId)
           .eq('provider', 'hubspot')
           .eq('external_contact_id', contact.id)
-          .maybeSingle();
+          .maybeSingle().throwOnError();
 
         const payload = hubspotContactToLeadPayload(contact, organizationId, user.id);
 
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
           const localUpdatedAt = existingLink.leads?.local_updated_at ? new Date(existingLink.leads.local_updated_at).getTime() : 0;
           const remoteTime = remoteUpdatedAt ? new Date(remoteUpdatedAt).getTime() : 0;
 
-          if (localUpdatedAt > remoteTime) {
+          if (Object.keys(existingLink.leads?.hubspot_pending ?? {}).length || localUpdatedAt > remoteTime) {
             importedLeadIds.add(existingLink.lead_id);
             result.skipped += 1;
             continue;
@@ -81,7 +84,7 @@ Deno.serve(async (req) => {
           await supabase
             .from('crm_contact_links')
             .update({ remote_updated_at: remoteUpdatedAt, last_synced_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-            .eq('id', existingLink.id);
+            .eq('id', existingLink.id).throwOnError();
 
           importedLeadIds.add(existingLink.lead_id);
           result.updated += 1;
@@ -90,11 +93,15 @@ Deno.serve(async (req) => {
 
         const email = contact.properties?.email;
         const { data: matchingLead } = email
-          ? await supabase.from('leads').select('*').eq('organization_id', organizationId).eq('email', email).maybeSingle()
+          ? await supabase.from('leads').select('*').eq('organization_id', organizationId).eq('email', email).maybeSingle().throwOnError()
           : { data: null };
 
         const leadId = matchingLead?.id;
         if (leadId) {
+          if (Object.keys(matchingLead.hubspot_pending ?? {}).length) {
+            result.skipped += 1;
+            continue;
+          }
           const { error } = await supabase
             .from('leads')
             .update(payload)
@@ -117,7 +124,7 @@ Deno.serve(async (req) => {
             hubspot_portal_id: portalId,
             remote_updated_at: remoteUpdatedAt,
             last_synced_at: new Date().toISOString(),
-          });
+          }).throwOnError();
           continue;
         }
 
@@ -131,7 +138,7 @@ Deno.serve(async (req) => {
           remote_updated_at: remoteUpdatedAt,
           last_synced_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        }, { onConflict: 'organization_id,provider,external_contact_id' });
+        }, { onConflict: 'organization_id,provider,external_contact_id' }).throwOnError();
       } catch (error) {
         result.failed += 1;
         result.errors.push(error instanceof Error ? error.message : 'Failed to import contact.');

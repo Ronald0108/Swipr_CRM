@@ -33,7 +33,7 @@ export function KeyboardLegend({
   orientation?: 'horizontal' | 'vertical';
   variant?: 'classic' | 'new';
 }) {
-  const { pressedKey, demoMode } = useApp();
+  const { pressedKey } = useApp();
   const isVertical = orientation === 'vertical';
   const isNew = variant === 'new';
 
@@ -56,7 +56,7 @@ export function KeyboardLegend({
         fontFamily: isNew ? '"Avenir Next", "Century Gothic", sans-serif' : undefined,
       }}
     >
-      {LEGEND_KEYS.filter(({ key }) => key !== 'H' || !demoMode).map(({ key, label, color, bgColor }) => {
+      {LEGEND_KEYS.map(({ key, label, color, bgColor }) => {
         const isPressed = pressedKey === key;
 
         return (

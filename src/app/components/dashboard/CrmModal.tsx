@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSearchParams } from 'next/navigation';
 import { RefreshCw, X, Unplug, ArrowDownToLine, ArrowUpFromLine, Repeat2, ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useApp } from '@/app/providers';
-import { CRM_PROVIDER_INFO, type CrmProvider as CrmProviderType } from '@/app/contexts/CrmContext';
+import { type ExportReview, CRM_PROVIDER_INFO, type CrmProvider as CrmProviderType } from '@/app/contexts/CrmContext';
 import { GmailIntegration } from './GmailIntegration';
 
 /** CRM Provider brand logos (inline SVG for crisp rendering) */
@@ -41,7 +41,7 @@ function StatusDot({ status }: { status: string }) {
 export function CrmModal() {
   const searchParams = useSearchParams();
   const {
-    demoMode, activeOrganization,
+    demoMode, activeOrganization, reviewAction,
     showCrmModal, setShowCrmModal,
     syncRuns, crmAction, crmActionProvider, crmError, crmResult, crmBusy,
     startOAuth, runCrmAction, getConnection,
@@ -73,6 +73,7 @@ export function CrmModal() {
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
             className="integrations-dialog flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-white shadow-2xl dark:bg-neutral-950"
           >
+            {reviewAction && <HubSpotReview key={activeOrganization?.id} action={reviewAction} />}
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between px-4 py-4 sm:px-6"
               style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -96,7 +97,7 @@ export function CrmModal() {
             </div>
 
             <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-6">
-              {demoMode && <p className="text-xs text-[var(--text-secondary)]">Integration actions are disabled in the demo.</p>}
+              {demoMode && <p className="text-xs text-[var(--text-secondary)]">Practice session · Import and export use sample HubSpot data.</p>}
               {/* Error Banner */}
               {crmError && (
                 <motion.div
@@ -129,6 +130,12 @@ export function CrmModal() {
                 </motion.div>
               )}
 
+              {crmResult?.remaining !== undefined && (
+                <div role="status" className="text-sm text-neutral-700 dark:text-neutral-200">
+                  <p>{crmResult.sent} timeline notes sent · {crmResult.remaining} changes remaining</p>
+                  {crmResult.errors.slice(0, 3).map((error, index) => <p key={index}>{error}</p>)}
+                </div>
+              )}
               {/* CRM Provider Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {allProviders.map((provider, i) => {
@@ -200,8 +207,9 @@ export function CrmModal() {
                               ]).map(({ action, icon: Icon, label }) => (
                                 <button
                                   key={action}
+                                  data-guide={provider === 'hubspot' ? action : undefined}
                                   onClick={() => void runCrmAction(provider, action)}
-                                  disabled={demoMode || crmBusy}
+                                  disabled={crmBusy || (demoMode && (provider !== 'hubspot' || action === 'sync'))}
                                   className="btn-premium rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-[var(--text-secondary)] disabled:opacity-30 flex items-center gap-1 transition-colors hover:bg-[var(--input-bg)]/80"
                                   style={{ border: '1px solid var(--border-subtle)' }}
                                 >
@@ -252,5 +260,55 @@ export function CrmModal() {
         </motion.div>
       ) : null}
     </AnimatePresence>
+  );
+}
+
+function HubSpotReview({ action }: { action: 'export' | 'sync' }) {
+  const { setReviewAction, reviewHubSpot, runCrmAction, demoMode } = useApp();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [history, setHistory] = useState(false);
+  const [review, setReview] = useState<ExportReview>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    dialog.current?.showModal();
+    let active = true;
+    setError('');
+    reviewHubSpot(history).then(
+      value => { if (active) setReview(value); },
+      reason => { if (active) setError(reason.message); },
+    );
+    return () => { active = false; };
+  }, [history, reviewHubSpot]);
+
+  const summary = review?.summary;
+  const empty = summary && !Object.values(summary).some(Boolean);
+  return (
+    <dialog ref={dialog} aria-label="Update HubSpot?" onCancel={() => setReviewAction(null)}
+      onKeyDown={event => event.stopPropagation()}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-neutral-300 bg-white p-6 text-neutral-900 backdrop:bg-black/60 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white">
+      <h2 className="text-xl font-bold">Update HubSpot?</h2>
+      <p className="mt-2 text-sm">{error || (review ? `Pending changes for ${review.account}` : 'Checking pending changes…')}</p>
+      {summary && <dl className="my-4 divide-y divide-neutral-500/30 text-sm">
+        {Object.entries({ 'Modified contacts': summary.modified, 'New contacts': summary.created,
+          'Call outcomes and notes': summary.calls, 'Other saved activities': summary.other }).map(([label, count]) =>
+          <div key={label} className="flex justify-between py-2"><dt>{label}</dt><dd>{count}</dd></div>)}
+      </dl>}
+      {!demoMode && <label className="flex gap-2 text-xs">
+        <input type="checkbox" checked={history} onChange={event => { setReview(undefined); setHistory(event.target.checked); }} />
+        Include all older activities from before tracking began. Some may already exist in HubSpot.
+      </label>}
+      {empty && <p className="mt-3 text-sm">No pending changes.</p>}
+      {action === 'sync' && <p className="mt-3 text-sm">Sync will also import HubSpot contacts after export.</p>}
+      <div className="mt-6 flex justify-end gap-3 text-sm">
+        <button onClick={() => setReviewAction(null)}>Cancel</button>
+        <button disabled={!review || (empty && action === 'export')}
+          className="rounded-xl bg-neutral-800 px-4 py-3 font-semibold text-white disabled:opacity-40 dark:bg-neutral-700"
+          onClick={() => {
+            if (!review) return;
+            setReviewAction(null);
+            void runCrmAction('hubspot', action, { revision: review.revision, includeHistory: history });
+          }}>Confirm update</button>
+      </div>
+    </dialog>
   );
 }

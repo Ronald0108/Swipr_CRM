@@ -160,6 +160,10 @@ export default function HomePage() {
       )
         return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (demoMode && (
+        app.showCrmModal || app.showImportModal || showDeleteConfirm || app.isDone ||
+        !currentLead || e.repeat || document.querySelector('dialog[open], .dashboard-settings [role="dialog"]')
+      )) return;
       const noModal = !showNotesModal && !showEmailModal && !showCallOutcomeModal && !historyLead;
 
       if (noModal && e.key === "ArrowDown") {
@@ -172,7 +176,7 @@ export default function HomePage() {
         navigatePrev();
         return;
       }
-      if (e.key.toLowerCase() === "h" && noModal && currentLead && !demoMode) {
+      if (e.key.toLowerCase() === "h" && noModal && currentLead) {
         e.preventDefault();
         setHistoryLead({ id: currentLead.id, name: currentLead.name });
         return;
@@ -214,6 +218,7 @@ export default function HomePage() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
+    app.showCrmModal, app.showImportModal, showDeleteConfirm, app.isDone,
     triggerSwipeAction,
     navigatePrev,
     navigateNext,
@@ -440,7 +445,10 @@ export default function HomePage() {
   if (dashboardView === "new") {
     return (
       <>
-        <NewDashboardView demoMode={demoMode} />
+        <NewDashboardView
+          demoMode={demoMode}
+          onPracticeHistory={demoMode && currentLead ? () => setHistoryLead({ id: currentLead.id, name: currentLead.name }) : undefined}
+        />
         <div className="new-dashboard-overlays">
           {historyLead && <LeadHistoryDialog leadId={historyLead.id} leadName={historyLead.name} onClose={() => setHistoryLead(null)} />}
           <CallNoticeToast notice={callNotice} />

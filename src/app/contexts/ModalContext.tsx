@@ -5,6 +5,7 @@ import { Lead } from '../data/leads';
 import { CallNotice } from '../types/import';
 import type { CallOutcome } from '../types/activity';
 import type { SwipeAction } from '../components/LeadCard';
+import { useAuth } from './AuthContext';
 import { useActivity } from './ActivityContext';
 import { useLeads } from './LeadsContext';
 import { buildTelHref } from '../lib/utils';
@@ -23,6 +24,7 @@ interface ModalContextType {
   showCrmModal: boolean;
   setShowCrmModal: (v: boolean) => void;
 
+  restorePracticeCall: (lead: Lead) => void;
   callNotice: CallNotice | null;
   promptLeadCall: (lead: Lead | null, options?: { demoMode?: boolean }) => void;
   promptLeadEmail: (lead: Lead | null) => void;
@@ -45,6 +47,7 @@ export function useModals() {
 }
 
 export function ModalProvider({ children }: { children: React.ReactNode }) {
+  const { demoMode } = useAuth();
   const { addActivity } = useActivity();
   const { handleLeadEdit, currentIndex, leads, triggerSwipeAction } = useLeads();
 
@@ -67,6 +70,11 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     callNoticeTimeoutRef.current = window.setTimeout(() => { setCallNotice(null); callNoticeTimeoutRef.current = null; }, durationMs);
   }, []);
 
+  const showOutcome = useCallback((lead: Lead) => {
+    setCallOutcomeLead(lead);
+    setShowCallOutcomeModal(true);
+  }, []);
+
   const promptLeadCall = useCallback((lead: Lead | null, options?: { demoMode?: boolean }) => {
     if (!lead) { showCallNoticeMessage({ kind: 'error', message: 'No lead selected to call.' }); return; }
     const telHref = buildTelHref(lead.phone);
@@ -79,7 +87,7 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     // Fire the tel: link to open the user's dialer
-    if (!options?.demoMode) {
+    if (!demoMode && !options?.demoMode) {
       const telLink = document.createElement('a');
       telLink.href = telHref; telLink.style.display = 'none'; telLink.setAttribute('aria-hidden', 'true');
       document.body.appendChild(telLink); telLink.click(); telLink.remove();
@@ -88,9 +96,8 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     void addActivity('call', lead, { status: 'initiated' });
     handleLeadEdit(lead.id, 'callAttempts', lead.callAttempts + 1);
     // Open the Call Outcome Modal
-    setCallOutcomeLead(lead);
-    setShowCallOutcomeModal(true);
-  }, [addActivity, handleLeadEdit, showCallNoticeMessage]);
+    showOutcome(lead);
+  }, [addActivity, handleLeadEdit, showCallNoticeMessage, demoMode, showOutcome]);
 
   const handleCallOutcome = useCallback((outcome: CallOutcome, notes: string) => {
     if (!callOutcomeLead) return;
@@ -106,7 +113,7 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
       wrong_number: 'lost',
       declined: 'lost',
     };
-    triggerSwipeAction(outcomeActions[outcome], addActivity);
+    triggerSwipeAction(outcomeActions[outcome], (action, lead) => addActivity(action, lead, { origin: 'call' }));
     setShowCallOutcomeModal(false);
     setCallOutcomeLead(null);
   }, [addActivity, callOutcomeLead, triggerSwipeAction]);
@@ -126,7 +133,7 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
     const currentLead = leads[currentIndex] ?? leads[leads.length - 1] ?? null;
     if (!currentLead) return;
     handleLeadEdit(currentLead.id, 'notes', notes);
-    triggerSwipeAction('notes', addActivity);
+    triggerSwipeAction('notes', (action, lead) => addActivity(action, lead, { notes }));
   }, [addActivity, currentIndex, handleLeadEdit, leads, triggerSwipeAction]);
 
   useEffect(() => {
@@ -138,7 +145,7 @@ export function ModalProvider({ children }: { children: React.ReactNode }) {
       showNotesModal, setShowNotesModal, showEmailModal, setShowEmailModal,
       showLeadSearch, setShowLeadSearch, showDeleteConfirm, setShowDeleteConfirm,
       showImportModal, setShowImportModal, showCrmModal, setShowCrmModal,
-      callNotice, promptLeadCall, promptLeadEmail, showCallNoticeMessage,
+      restorePracticeCall: showOutcome, callNotice, promptLeadCall, promptLeadEmail, showCallNoticeMessage,
       showCallOutcomeModal, callOutcomeLead, handleCallOutcome, closeCallOutcomeModal,
       handleSaveNotes
     }}>

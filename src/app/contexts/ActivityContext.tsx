@@ -156,6 +156,7 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
       const nextItem: ActivityItem = {
         id: `${Date.now()}-${Math.random()}`, leadId: lead.id, action,
         leadName: lead.name, company: lead.company, timestamp: new Date(),
+        ...(demoMode ? { metadata } : {}),
       };
       setActivityLog((prev) => [nextItem, ...prev].slice(0, 80));
       if (!session || !activeOrganization) return;
@@ -165,7 +166,7 @@ export function ActivityProvider({ children }: { children: React.ReactNode }) {
         console.error('Error adding activity:', error);
       }
     }
-  }, [activityLog, session, activeOrganization]);
+  }, [activityLog, session, activeOrganization, demoMode]);
 
   const getLeadStatusLabel = useCallback((lead: Lead) => {
     const latestStatus = activityLog.find((item) => item.leadId === lead.id && STATUS_ACTIONS.includes(item.action));

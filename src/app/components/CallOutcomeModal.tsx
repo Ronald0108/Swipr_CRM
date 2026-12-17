@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Phone, CheckCircle, Voicemail, PhoneMissed, PhoneOff, AlertTriangle, X, Save } from 'lucide-react';
+import { PracticeHint, usePractice } from '../demo/PracticeContext';
 import type { Lead } from '../data/leads';
 import type { CallOutcome } from '../types/activity';
 import { formatPhoneDisplay } from '../lib/utils';
@@ -33,8 +34,13 @@ const OUTCOME_OPTIONS: {
 ];
 
 export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: CallOutcomeModalProps) {
-  const [selectedOutcome, setSelectedOutcome] = useState<CallOutcome | null>(null);
-  const [notes, setNotes] = useState('');
+  const practice = usePractice();
+  const requiredOutcome = practice?.guided ? (lead?.id === 'demo-lead-1' ? 'connected' : 'voicemail') : null;
+  const [localOutcome, setSelectedOutcome] = useState<CallOutcome | null>(null);
+  const [localNotes, setNotes] = useState('');
+  const selectedOutcome = practice ? practice.outcome : localOutcome;
+  const notes = practice?.notes ?? localNotes;
+  const canSave = !!selectedOutcome && (requiredOutcome !== 'connected' || !!notes.trim());
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -43,12 +49,14 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
   }, [isOpen]);
 
   const selectOutcome = (outcome: CallOutcome) => {
-    setSelectedOutcome(outcome);
+    if (requiredOutcome && outcome !== requiredOutcome) return;
+    if (practice) practice.select(outcome);
+    else setSelectedOutcome(outcome);
     window.setTimeout(() => notesRef.current?.focus(), 0);
   };
 
   const handleSave = () => {
-    if (!selectedOutcome) return;
+    if (!selectedOutcome || !canSave) return;
     onSave(selectedOutcome, notes);
     onSaved?.();
     setSelectedOutcome(null);
@@ -94,6 +102,7 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
           onClick={handleClose}
         >
           <motion.div
+            role="dialog" aria-modal="true" aria-label="Call Outcome"
             ref={panelRef}
             tabIndex={-1}
             key="call-outcome-panel"
@@ -103,7 +112,7 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleKeyDown}
-            className="w-full max-w-md rounded-3xl overflow-hidden"
+            className={`w-full max-w-md rounded-3xl ${practice ? 'max-h-[94dvh] overflow-y-auto' : 'overflow-hidden'}`}
             style={{
               background: 'var(--surface-overlay)',
               border: '1px solid var(--glass-border)',
@@ -124,6 +133,7 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
                 </div>
               </div>
               <button
+                aria-label="Close call outcome"
                 onClick={handleClose}
                 className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--input-bg)]"
               >
@@ -131,6 +141,11 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
               </button>
             </div>
 
+            <PracticeHint>
+              {requiredOutcome === 'connected'
+                ? '4 of 8 · Maya says “Call me Thursday morning.” Select Connected, add a follow-up note and save.'
+                : '6 of 8 · Jordan’s voicemail picks up. Select Voicemail and save.'}
+            </PracticeHint>
             {/* ── Outcome Buttons ── */}
             <div className="px-6 py-5">
               <p className="text-[10px] font-semibold text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-3">What happened?</p>
@@ -139,10 +154,12 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
                   const isSelected = selectedOutcome === value;
                   return (
                     <button
+                      disabled={!!requiredOutcome && value !== requiredOutcome}
+                      aria-pressed={isSelected}
                       key={value}
                       type="button"
                       onClick={() => selectOutcome(value)}
-                      className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold border transition-all ${
+                      className={`flex items-center gap-2.5 rounded-xl disabled:opacity-40 px-3.5 py-2.5 text-xs font-semibold border transition-all ${
                         isSelected 
                           ? `${bg} ${border}` 
                           : 'bg-[var(--input-bg)] border-[var(--border-subtle)] hover:bg-[var(--input-bg)]/80'
@@ -163,9 +180,10 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
             <div className="px-6 pb-5">
               <p className="text-[10px] font-semibold text-[var(--text-tertiary)] uppercase tracking-[0.15em] mb-2.5">Call Notes</p>
               <textarea
+                aria-label="Call notes"
                 ref={notesRef}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => (practice?.write ?? setNotes)(e.target.value)}
                 rows={3}
                 placeholder="Add notes about the call..."
                 className="w-full rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] focus:outline-none transition-all placeholder:text-[var(--text-tertiary)] placeholder:opacity-50 resize-none"
@@ -188,13 +206,13 @@ export function CallOutcomeModal({ lead, isOpen, onClose, onSave, onSaved }: Cal
                 onClick={handleClose}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--input-bg)] transition-colors"
               >
-                Skip
+                {practice ? 'Back' : 'Skip'}
               </button>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={handleSave}
-                disabled={!selectedOutcome}
+                disabled={!canSave}
                 className="btn-premium flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-xs font-semibold transition-all disabled:opacity-40"
                 style={{ background: 'linear-gradient(135deg, #3B82F6, #2563EB)', border: '1px solid rgba(59,130,246,0.3)' }}
               >

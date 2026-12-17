@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { PracticeHint, usePractice } from '../demo/PracticeContext';
 import { LeadHistory } from './LeadHistory';
 
 export function LeadHistoryDialog({ leadId, leadName, onClose }: {
@@ -9,6 +10,7 @@ export function LeadHistoryDialog({ leadId, leadName, onClose }: {
   leadName: string;
   onClose: () => void;
 }) {
+  const practice = usePractice();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -20,7 +22,9 @@ export function LeadHistoryDialog({ leadId, leadName, onClose }: {
   return (
     <dialog
       ref={dialogRef}
-      onClose={onClose}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       aria-labelledby={titleId}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close();
@@ -42,6 +46,9 @@ export function LeadHistoryDialog({ leadId, leadName, onClose }: {
             <X aria-hidden="true" className="size-4" />
           </button>
         </header>
+        <PracticeHint>
+          {practice?.sent.length ? '5 of 8 · HubSpot updated. Close History to continue.' : '5 of 8 · Find your saved call and choose Update HubSpot.'}
+        </PracticeHint>
         <LeadHistory leadId={leadId} />
       </div>
     </dialog>
