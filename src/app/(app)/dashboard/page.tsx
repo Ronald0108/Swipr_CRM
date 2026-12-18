@@ -159,6 +159,15 @@ export default function HomePage() {
         e.target instanceof HTMLTextAreaElement
       )
         return;
+      if (e.target instanceof HTMLElement && e.target.isContentEditable) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        if (!e.repeat && !showCallOutcomeModal && !showNotesModal && !showEmailModal &&
+            !showDeleteConfirm && !historyLead && !app.showCrmModal && !document.querySelector('dialog[open], [role="dialog"]')) {
+          e.preventDefault();
+          void app.undoLast();
+        }
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (demoMode && (
         app.showCrmModal || app.showImportModal || showDeleteConfirm || app.isDone ||
@@ -218,7 +227,7 @@ export default function HomePage() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
-    app.showCrmModal, app.showImportModal, showDeleteConfirm, app.isDone,
+    app.undoLast, app.showCrmModal, app.showImportModal, showDeleteConfirm, app.isDone,
     triggerSwipeAction,
     navigatePrev,
     navigateNext,

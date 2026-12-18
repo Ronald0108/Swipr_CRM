@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
           Authorization: authorization,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(name === 'hubspot-export-contacts' ? { organizationId, revision: body.revision, includeHistory: body.includeHistory } : { organizationId }),
+        body: JSON.stringify(name === 'hubspot-export-contacts' ? { organizationId, revision: body.revision } : { organizationId }),
       });
       const bodyText = await response.text();
       let responseBody;
@@ -40,9 +40,12 @@ Deno.serve(async (req) => {
     };
 
     const { result: exported } = await invoke('hubspot-export-contacts');
+    if (exported.failed) {
+      await finishSyncRun(runId, exported, 'error');
+      return jsonResponse({result:exported});
+    }
     const { result: imported, importedLeadIds } = await invoke('hubspot-import-contacts');
     const result = {
-      sent: exported.sent, remaining: exported.remaining,
       created: Number(imported.created ?? 0) + Number(exported.created ?? 0),
       updated: Number(imported.updated ?? 0) + Number(exported.updated ?? 0),
       skipped: Number(imported.skipped ?? 0) + Number(exported.skipped ?? 0),

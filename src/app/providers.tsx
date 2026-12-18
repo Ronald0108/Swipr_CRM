@@ -12,7 +12,9 @@ import { timeAgo } from './lib/utils';
 import { LeadImportField } from './types/import';
 import { OrganizationProvider, useOrganization } from './contexts/OrganizationContext';
 
-type AppContextType = ReturnType<typeof useAuth> &
+import { useDashboardActions } from './contexts/useDashboardActions';
+
+export type AppContextType = ReturnType<typeof useAuth> &
   ReturnType<typeof useOrganization> &
   ReturnType<typeof useLeads> &
   ReturnType<typeof useActivity> &
@@ -20,7 +22,7 @@ type AppContextType = ReturnType<typeof useAuth> &
   ReturnType<typeof useCrm> &
   ReturnType<typeof useImport>;
 
-export const AppContext = createContext<AppContextType | null>(null);
+export const AppContext = createContext<(AppContextType & ReturnType<typeof useDashboardActions>) | null>(null);
 
 export function useApp() {
   const ctx = useContext(AppContext);
@@ -47,7 +49,8 @@ function AppContextCombiner({ children }: { children: React.ReactNode }) {
     ...importCtx,
   };
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  const actions = useDashboardActions(value);
+  return <AppContext.Provider value={{ ...value, ...actions }}>{children}</AppContext.Provider>;
 }
 
 export function AppProvider({ children, demoMode = false }: { children: React.ReactNode; demoMode?: boolean }) {

@@ -53,7 +53,7 @@ function PracticeDashboard() {
   const [sent, setSent] = useState<string[]>([]);
   const [exported, setExported] = useState<Lead[]>([]);
   const [result, setResult] = useState<CrmSyncResult | null>(null);
-  const [busy, setBusy] = useState<'import' | 'export' | null>(null);
+  const [busy, setBusy] = useState<'import' | 'export' | 'sync' | null>(null);
   const [outcome, select] = useState<CallOutcome | null>(null);
   const [notes, write] = useState('');
   const [generation, setGeneration] = useState(0);
@@ -104,6 +104,7 @@ function PracticeDashboard() {
     showCrmModal, result, showCallOutcomeModal, outcome, notes]);
 
   function changeMode(next: 'guided' | 'free') {
+    app.clearUndo();
     window.clearTimeout(timer.current);
     setBusy(null);
     app.setReviewAction(null);
@@ -111,7 +112,9 @@ function PracticeDashboard() {
     setShowCrmModal(false);
     app.setDetailActivityFilter('all');
     app.setLeadSearchQuery('');
+    app.clearUndo();
     if (next === 'guided') {
+      sessionStorage.removeItem('practice-files');
       setLeads([]);
       setActivityLog([]);
       setSent([]);
@@ -126,41 +129,38 @@ function PracticeDashboard() {
   }
 
   const baseline = exported.length ? exported : createDemoLeads();
-  const pending = activityLog.filter(item => !sent.includes(item.id) && item.metadata?.origin !== 'call' &&
-    item.metadata?.status !== 'initiated' && leads.some(lead => lead.id === item.leadId));
-  const summary = {
-    created: leads.filter(lead => !baseline.some(old => lead.id === old.id)).length,
-    modified: leads.filter(lead => {
-      const old = baseline.find(item => item.id === lead.id);
-      return old && (['name','company','title','phone','email','notes','location'] as const)
-        .some(field => lead[field] && lead[field] !== old[field]);
-    }).length,
-    calls: pending.filter(item => item.action === 'call').length,
-    other: pending.filter(item => item.action !== 'call').length,
-  };
+  const changed = leads.filter(lead=>{
+    const before=baseline.find(row=>row.id===lead.id);
+    return (['name','company','title','email','phone','location','notes'] as const).some(key=>{
+      const value=(lead[key] ?? '').trim();
+      return value && !/^(insert company|position|lead name|add details)$/i.test(value) && value!==before?.[key];
+    });
+  });
+  const created=changed.filter(lead=>!baseline.some(row=>row.id===lead.id)).length;
   const simulate: typeof app.runCrmAction = async (provider, action, approval) => {
-    if (action === 'export' && !approval) {
-      app.setReviewAction('export');
+    if ((action === 'export' || action === 'sync') && !approval) {
+      app.setReviewAction(action);
       return;
     }
-    if (provider !== 'hubspot' || busy || (action !== 'import' && action !== 'export')) return;
+    if (provider !== 'hubspot' || busy || (action !== 'import' && action !== 'export' && action !== 'sync')) return;
     setBusy(action);
     setResult(null);
     timer.current = window.setTimeout(() => {
       const importing = action === 'import';
-      const incoming = importing ? (exported.length ? exported : createDemoLeads()) : leads;
+      const incoming = importing ? (exported.length ? exported : createDemoLeads()) : changed;
       const existing = importing ? leads : (exported.length ? exported : createDemoLeads());
       const additions = incoming.filter(item => !existing.some(other => other.id === item.id));
       const merged = [...existing.map(item => incoming.find(other => other.id === item.id) ?? item), ...additions];
       if (importing) {
-        setLeads(merged);
+        setLeads([...leads,...additions]);
         setCurrentIndex(0);
       } else {
         setExported(merged);
+        if(app.undoField && changed.some(row=>row.id===app.undoLead)) app.clearUndo();
       }
-      if (!importing) setSent(ids => Array.from(new Set([...ids, ...pending.map(item => item.id)])));
-      setResult({ created: additions.length, updated: importing ? incoming.length - additions.length : summary.modified,
-        ...(!importing && { sent: pending.length, remaining: 0 }), skipped: 0, failed: 0, errors: [] });
+
+      setResult({ created: additions.length, updated: importing ? incoming.length - additions.length : changed.length-created,
+        skipped: 0, failed: 0, errors: [] });
       setBusy(null);
     }, 650);
   };
@@ -174,10 +174,11 @@ function PracticeDashboard() {
   };
   const value: typeof app = {
     ...app,
+    reviewContacts: async ()=>({account:'Demo HubSpot account',revision:'demo',summary:{created,modified:changed.length-created}}),
     crmBusy: !!busy, crmAction: busy, crmActionProvider: busy ? 'hubspot' : null,
     crmConnection: connection, connections: [connection], crmResult: result,
     getConnection: provider => provider === 'hubspot' ? connection : null,
-    reviewHubSpot: async () => ({ revision: 'practice', account: 'Demo HubSpot account', summary }),
+
     runCrmAction: simulate, runHubSpotAction: action => simulate('hubspot', action),
     setShowCrmModal: open => {
       if (busy) return;

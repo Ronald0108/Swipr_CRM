@@ -136,6 +136,7 @@ export function KeyboardLegend({
         );
       })}
 
+      <span className="text-[10px] font-semibold">⌘/Ctrl Z · Undo</span>
       {/* Arrow keys hint stays at the bottom of the vertical legend. */}
       <div
         className={isVertical ? 'h-px w-5 my-1' : 'w-px h-5 mx-1'}

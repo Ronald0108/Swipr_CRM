@@ -37,7 +37,8 @@ export interface CrmSyncRun {
 export interface ExportReview {
   revision: string;
   account: string;
-  summary: { modified: number; created: number; calls: number; other: number };
+  summary: { modified: number; created: number; };
+  warnings?: string[];
 }
 
 export interface CrmSyncResult {
@@ -113,10 +114,11 @@ interface CrmContextType {
   // Generic actions
   loadCrmStatus: () => Promise<void>;
   startOAuth: (provider: CrmProvider) => Promise<void>;
-  reviewHubSpot: (includeHistory: boolean) => Promise<ExportReview>;
+  reviewContacts: (provider: CrmProvider) => Promise<ExportReview>;
+  reviewProvider: CrmProvider;
   reviewAction: 'export' | 'sync' | null;
   setReviewAction: (action: 'export' | 'sync' | null) => void;
-  runCrmAction: (provider: CrmProvider, action: 'import' | 'export' | 'sync' | 'disconnect', approval?: {revision: string; includeHistory: boolean}) => Promise<void>;
+  runCrmAction: (provider: CrmProvider, action: 'import' | 'export' | 'sync' | 'disconnect', approval?: {revision: string; provider: CrmProvider}) => Promise<void>;
   getConnection: (provider: CrmProvider) => CrmConnection | null;
 
   // Backward compatibility aliases
@@ -250,20 +252,22 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
 
   const startHubSpotOAuth = useCallback(() => startOAuth('hubspot'), [startOAuth]);
 
+  const [reviewProvider, setReviewProvider] = useState<CrmProvider>('hubspot');
   const [reviewAction, setReviewAction] = useState<'export' | 'sync' | null>(null);
-  const reviewHubSpot = useCallback(async (includeHistory: boolean): Promise<ExportReview> => {
+  const reviewContacts = useCallback(async (provider: CrmProvider): Promise<ExportReview> => {
     if (!activeOrganization) throw new Error('Select a workspace.');
-    const { data, error } = await supabase.functions.invoke('hubspot-export-contacts', {
-      body: { organizationId: activeOrganization.id, preview: true, includeHistory },
+    const { data, error } = await supabase.functions.invoke(provider + '-export-contacts', {
+      body: { organizationId: activeOrganization.id, preview: true },
     });
-    if (error || !data?.revision) throw new Error('Unable to review pending changes. Check your HubSpot connection.');
+    if (error || !data?.revision) throw new Error('Unable to review pending changes. Check your CRM connection.');
     return data;
   }, [activeOrganization]);
 
   const runCrmAction = useCallback(async (provider: CrmProvider, action: 'import' | 'export' | 'sync' | 'disconnect',
-    approval?: { revision: string; includeHistory: boolean }) => {
-    if (provider === 'hubspot' && (action === 'export' || action === 'sync') && !approval) {
+    approval?: { revision: string; provider: CrmProvider }) => {
+    if ((action === 'export' || action === 'sync') && !approval) {
       setShowCrmModal(true);
+      setReviewProvider(provider);
       setReviewAction(action);
       return;
     }
@@ -348,7 +352,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       connections, syncRuns, crmLoading, crmAction, crmActionProvider, crmError, setCrmError, crmResult, crmBusy,
       loadCrmStatus, startOAuth, runCrmAction, getConnection,
       crmConnection, crmLastRun, startHubSpotOAuth, runHubSpotAction,
-      showCrmModal, setShowCrmModal, reviewAction, setReviewAction, reviewHubSpot,
+      showCrmModal, setShowCrmModal, reviewProvider, reviewAction, setReviewAction, reviewContacts,
     }}>
       {children}
     </CrmContext.Provider>

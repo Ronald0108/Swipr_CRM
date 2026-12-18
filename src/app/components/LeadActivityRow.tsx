@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useApp } from '../providers';
 import { PracticeHint, usePractice } from '../demo/PracticeContext';
 import type { ActivityItem } from '../contexts/ActivityContext';
 import { actionMeta } from '../lib/constants';
@@ -73,6 +74,7 @@ function HubSpotCallAction({ organizationId, leadId, activityId }: {
   activityId: string;
 }) {
   const practice = usePractice();
+  const app = useApp();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<'synced' | 'already_synced'>();
   const [error, setError] = useState('');
@@ -84,6 +86,7 @@ function HubSpotCallAction({ organizationId, leadId, activityId }: {
     confirmDialog.current?.close();
     if (practice) {
       practice.send(activityId);
+      if (app.undoLead === leadId && !app.undoField) app.clearUndo();
       return;
     }
     if (!organizationId) return;
@@ -91,6 +94,7 @@ function HubSpotCallAction({ organizationId, leadId, activityId }: {
     setError('');
     try {
       setStatus(await pushHubSpotCallOutcome(organizationId, leadId, activityId));
+      if (app.undoLead === leadId && !app.undoField) app.clearUndo();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update HubSpot.');
     } finally {

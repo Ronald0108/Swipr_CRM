@@ -26,7 +26,8 @@ Deno.serve(async (req) => {
 
     const connection = await getActiveConnection(organizationId);
     const syncRun = await createSyncRun(user.id, organizationId, connection.id, 'sync');
-    runId = syncRun.id;
+    if (typeof syncRun.id !== 'string') throw new Error('Unable to start Salesforce sync.');
+    runId = String(syncRun.id);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     if (!supabaseUrl) throw new Error('Missing SUPABASE_URL.');
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
           Authorization: authorization,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ organizationId }),
+        body: JSON.stringify({ organizationId, revision: body.revision }),
       });
       const bodyText = await response.text();
       let responseBody;
@@ -47,8 +48,12 @@ Deno.serve(async (req) => {
       return responseBody;
     };
 
-    const { result: imported, importedLeadIds } = await invoke('salesforce-import-contacts');
     const { result: exported } = await invoke('salesforce-export-contacts');
+    if (exported.failed) {
+      await finishSyncRun(runId, exported, 'error');
+      return jsonResponse({result:exported});
+    }
+    const { result: imported, importedLeadIds } = await invoke('salesforce-import-contacts');
     const result = {
       created: Number(imported.created ?? 0) + Number(exported.created ?? 0),
       updated: Number(imported.updated ?? 0) + Number(exported.updated ?? 0),

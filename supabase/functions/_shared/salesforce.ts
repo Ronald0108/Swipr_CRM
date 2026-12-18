@@ -205,6 +205,7 @@ export async function getOrCreateAccount(accessToken: string, instanceUrl: strin
       }
     }
 
+    if (!res.ok) throw new Error('Salesforce account lookup failed.');
     const createRes = await fetch(`${instanceUrl}/services/data/v60.0/sobjects/Account`, {
       method: 'POST',
       headers: {
@@ -224,7 +225,7 @@ export async function getOrCreateAccount(accessToken: string, instanceUrl: strin
 }
 
 export async function fetchSalesforceContacts(accessToken: string, instanceUrl: string): Promise<CrmContact[]> {
-  const query = 'SELECT Id, FirstName, LastName, Email, Phone, Title, Account.Name, MailingCity, MailingState, MailingCountry, Description, LastModifiedDate FROM Contact LIMIT 1000';
+  const query = 'SELECT Id, FirstName, LastName, Email, Phone, Title, Account.Name, MailingCity, MailingState, MailingCountry, Description, LastModifiedDate FROM Contact';
   const res = await fetch(`${instanceUrl}/services/data/v60.0/query?q=${encodeURIComponent(query)}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -235,6 +236,15 @@ export async function fetchSalesforceContacts(accessToken: string, instanceUrl: 
 
   const data = await res.json();
   const records = data.records ?? [];
+  let path = data.nextRecordsUrl;
+  while (path) {
+    if (!path.startsWith('/services/data/')) throw new Error('Invalid Salesforce query cursor.');
+    const page = await fetch(instanceUrl + path, { headers: { Authorization: 'Bearer ' + accessToken } });
+    if (!page.ok) throw new Error('Salesforce contact pagination failed.');
+    const batch = await page.json();
+    records.push(...batch.records);
+    path = batch.nextRecordsUrl;
+  }
 
   return records.map((rec: any) => {
     const mailingCity = rec.MailingCity || '';

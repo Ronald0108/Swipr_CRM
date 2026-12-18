@@ -16,7 +16,7 @@ function nextStep(app: ReturnType<typeof useApp>, sent: boolean, exported: boole
   const { leads, currentIndex, activityLog, showCrmModal, isDone } = app;
   if (showCrmModal) {
     if (!leads.length) return { number: 2, selector: '[data-guide="import"]', text: 'Import three practice leads from HubSpot.' };
-    if (isDone && !exported) return { number: 7, selector: '[data-guide="export"]', text: 'Choose Export to review the pending contacts and activities.' };
+    if (isDone && !exported) return { number: 7, selector: '[data-guide="export"]', text: 'Choose Export to review the pending contact changes.' };
     return { number: exported ? 7 : 2, selector: '[aria-label="Close Integrations"]',
       text: exported ? 'Export complete. Close Integrations to see your results.' : 'Three leads imported. Close Integrations to start calling.' };
   }
@@ -60,7 +60,7 @@ function Coach({ exported }: { exported: boolean }) {
       const gap = 15;
       const width = box.offsetWidth;
       const height = box.offsetHeight;
-      const beside = innerWidth >= 760 && rect.left > width + 28;
+      const beside = target.dataset.guide !== 'update' && innerWidth >= 760 && rect.left > width + 28;
       const above = rect.top > height + 26;
       const left = beside ? rect.left - width - gap : rect.left + (rect.width - width) / 2;
       const top = beside ? rect.top + (rect.height - height) / 2 : above ? rect.top - height - gap : rect.bottom + gap;
@@ -103,7 +103,7 @@ function Coach({ exported }: { exported: boolean }) {
     refresh();
     function guard(event: MouseEvent | KeyboardEvent) {
       const el = event.target;
-      if (!(el instanceof Element) || el.closest('.practice-guide, dialog, [aria-label="Call Outcome"]')) return;
+      if (!(el instanceof Element) || el.closest('.practice-guide, dialog, [aria-label="Undo last action"], [aria-label="Call Outcome"]')) return;
       if (event instanceof KeyboardEvent) {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {

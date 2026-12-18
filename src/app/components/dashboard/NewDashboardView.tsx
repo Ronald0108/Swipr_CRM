@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  ArrowUp,
+  ArrowUp, Undo2,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -166,7 +166,7 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
 }) {
   const reducedMotion = useReducedMotion();
   const {
-    leads,
+    leads, canUndo, undoLast, clearUndo,
     currentLead,
     currentIndex,
     setCurrentIndex,
@@ -183,7 +183,7 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
     promptLeadCall,
     promptLeadEmail,
     setShowNotesModal,
-    setShowCrmModal, setReviewAction, crmConnection,
+    setShowCrmModal,
     setCrmError,
     openLeadHistory,
     triggerSwipeAction,
@@ -204,7 +204,6 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
 
   const openIntegrations = () => {
     setShowCrmModal(true);
-    if (crmConnection?.status === 'active') setReviewAction('export');
     setCrmError('');
   };
 
@@ -212,6 +211,13 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
     triggerSwipeAction(action, addActivity);
   };
 
+  const undoButton = (
+    <button type="button" title="Undo last action (⌘Z / Ctrl+Z)" aria-label="Undo last action"
+      disabled={!canUndo} onClick={() => void undoLast()}
+      className="inline-flex h-11 items-center gap-2 rounded-xl border border-neutral-400 bg-neutral-200 px-3 text-sm text-neutral-800 hover:bg-neutral-300 disabled:opacity-40 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800">
+      <Undo2 className="size-4" />{isDone && 'Undo'}
+    </button>
+  );
   const nextLead = leads[currentIndex + 1];
 
   if (isDone || !currentLead) {
@@ -240,6 +246,7 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
               {statsCount.connected} connected · {statsCount.voicemail} voicemails · {statsCount.lost} lost
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
+              {undoButton}
               <button
                 data-guide="update"
                 type="button"
@@ -251,6 +258,7 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
               <button
                 type="button"
                 onClick={() => {
+                  clearUndo();
                   setCurrentIndex(0);
                   currentLeadIdRef.current = leads[0]?.id ?? null;
                   void fetchLeads('reset');
@@ -289,7 +297,8 @@ export function NewDashboardView({ demoMode, onPracticeHistory }: {
       <KeyboardLegend orientation="vertical" variant="new" />
 
       <div className="relative">
-        <div className="flex justify-end px-4 pt-4 sm:px-6 min-[1320px]:absolute min-[1320px]:right-6 min-[1320px]:top-10 min-[1320px]:p-0">
+        <div className="flex justify-end gap-2 px-4 pt-4 sm:px-6 min-[1320px]:absolute min-[1320px]:right-6 min-[1320px]:top-10 min-[1320px]:p-0">
+          {undoButton}
           <button
             type="button"
             aria-label="Back to first lead"

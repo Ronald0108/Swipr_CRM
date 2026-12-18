@@ -5,10 +5,18 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Download, X, CheckCircle2, Loader2 } from 'lucide-react';
 import { useApp } from '@/app/providers';
 import { exportLeads, ExportFormat, EXPORT_FORMAT_INFO, EXPORTABLE_FIELDS } from '@/app/lib/export-engine';
+import { supabase } from '@/lib/supabase';
 import type { Lead } from '@/app/data/leads';
 
 export function ExportModal() {
-  const { leads, demoMode } = useApp();
+  const { leads, demoMode, activeOrganization, session, saving } = useApp();
+  const workspace=activeOrganization?.id;
+  const user=session?.user.id;
+  const [modified,setModified]=useState(false);
+  const [hashes,setHashes]=useState<Record<string,string>>({});
+  const [previous,setPrevious]=useState<Record<string,string>>({});
+  const [message,setMessage]=useState('');
+  const [ready,setReady]=useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [selectedFields, setSelectedFields] = useState<Set<keyof Lead>>(
@@ -19,10 +27,31 @@ export function ExportModal() {
 
   // Listen for custom event to open export modal
   useEffect(() => {
-    const handler = () => setIsOpen(true);
+    const handler = () => { setModified(false); setReady(false); setIsOpen(true); };
     window.addEventListener('openExportModal', handler);
     return () => window.removeEventListener('openExportModal', handler);
   }, []);
+
+  useEffect(()=>{
+    if(!isOpen || (!demoMode && (!workspace || !user))) return;
+    let active=true;
+    setReady(false);
+    setMessage('');
+    async function load(){
+      const {data,error}=demoMode ? {data:{hashes:JSON.parse(sessionStorage.getItem('practice-files')??'{}')},error:null} : await supabase.from('file_export_state').select('hashes')
+        .eq('organization_id',workspace).eq('user_id',user).maybeSingle();
+      if(error) throw error;
+      const entries=await Promise.all(leads.map(async lead=>{
+        const fields=EXPORTABLE_FIELDS.map(({key})=>lead[key]);
+        const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(fields)));
+        return [lead.id,btoa(String.fromCharCode(...new Uint8Array(digest)))];
+      }));
+      if(active){setHashes(Object.fromEntries(entries));setPrevious(data?.hashes??{});setReady(true);}
+    }
+    load().catch(()=>{if(active)setMessage('Could not check file history. Reopen to retry.');});
+    return ()=>{active=false;};
+  },[isOpen,demoMode,workspace,user,leads]);
+  const rows=modified?leads.filter(lead=>hashes[lead.id]!==previous[lead.id]):leads;
 
   const toggleField = useCallback((field: keyof Lead) => {
     setSelectedFields(prev => {
@@ -34,19 +63,24 @@ export function ExportModal() {
   }, []);
 
   const handleExport = useCallback(async () => {
-    if (demoMode || leads.length === 0 || selectedFields.size === 0) return;
+    if (!ready || !rows.length || leads.length === 0 || selectedFields.size === 0) return;
     setExporting(true);
     setExportDone(false);
     try {
-      await exportLeads(leads, format, { fields: Array.from(selectedFields) });
+      if (!demoMode) await exportLeads(rows, format, { fields: Array.from(selectedFields) });
+      const next={...previous,...Object.fromEntries(rows.map(row=>[row.id,hashes[row.id]]))};
+      if(demoMode) sessionStorage.setItem('practice-files',JSON.stringify(next));
+      const {error}=demoMode ? {error:null} : await supabase.from('file_export_state').upsert({organization_id:workspace,user_id:user,hashes:next});
+      if(error){setMessage('Download started, but file history could not be saved.');return;}
+      setPrevious(next);
       setExportDone(true);
       setTimeout(() => setExportDone(false), 3000);
     } catch (error) {
-      console.error('Export failed:', error);
+      setMessage('Export failed. Please retry.');
     } finally {
       setExporting(false);
     }
-  }, [leads, format, selectedFields, demoMode]);
+  }, [ready, rows, leads, hashes, previous, workspace, user, format, selectedFields, demoMode]);
 
   return (
     <AnimatePresence>
@@ -63,7 +97,7 @@ export function ExportModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 18 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="w-full max-w-lg rounded-3xl overflow-hidden"
+            className="w-full max-w-lg max-h-[94dvh] rounded-3xl overflow-y-auto"
             style={{
               background: 'var(--surface-overlay)',
               border: '1px solid var(--glass-border)',
@@ -81,7 +115,7 @@ export function ExportModal() {
                 </div>
                 <div>
                   <h3 className="text-[var(--text-primary)] text-lg font-semibold tracking-tight">Export Leads</h3>
-                  <p className="text-[var(--text-secondary)] text-xs">{leads.length} lead{leads.length !== 1 ? 's' : ''} available to export.</p>
+                  <p className="text-[var(--text-secondary)] text-xs">{rows.length} lead{rows.length !== 1 ? 's' : ''} available to export.</p>
                 </div>
               </div>
               <button onClick={() => setIsOpen(false)}
@@ -91,7 +125,14 @@ export function ExportModal() {
             </div>
 
             <div className="p-6 space-y-5">
-              {demoMode && <p className="text-xs text-[var(--text-secondary)]">Downloads are disabled in the demo.</p>}
+              {demoMode && <p className="text-xs text-[var(--text-secondary)]">Practice exports are simulated in this tab.</p>}
+              <label className="block text-sm text-[var(--text-primary)]">Leads to download
+                <select disabled={exporting} className="ml-2 rounded-lg bg-neutral-200 p-2 text-neutral-900" value={modified?'modified':'all'} onChange={event=>setModified(event.target.value==='modified')}>
+                  <option value="all">All leads</option>
+                  <option value="modified">New and modified leads</option>
+                </select>
+              </label>
+              {message && <p role="alert">{message}</p>}
               {/* Format Selection */}
               <div>
                 <p className="text-[var(--text-tertiary)] text-[9px] uppercase tracking-[0.15em] font-semibold mb-2.5">Format</p>
@@ -182,7 +223,7 @@ export function ExportModal() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => void handleExport()}
-                    disabled={demoMode || exporting || leads.length === 0 || selectedFields.size === 0}
+                    disabled={!ready || saving || exporting || rows.length === 0 || selectedFields.size === 0}
                     className="btn-premium px-5 py-2.5 rounded-xl text-xs font-semibold text-white/90 disabled:opacity-40 flex items-center gap-2"
                     style={{ background: 'linear-gradient(135deg, #F59E0B, #F97316)', border: '1px solid rgba(245,158,11,0.3)' }}
                   >
